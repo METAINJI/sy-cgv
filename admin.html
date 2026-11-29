@@ -132,7 +132,7 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svBanner.warn{background:var(--warn)}
 .svBanner.err{background:var(--err)}
 .svBanner.idle{background:var(--mut)}
-.svBanner strong{display:flex;align-items:center;gap:10px;font-size:1.05rem}
+.svBanner strong{display:flex;align-items:center;gap:10px;font-size:1.3rem;letter-spacing:-.01em}
 .svBanner strong::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor;animation:live 2.4s ease-in-out infinite}
 .svBanner span{font-size:.82rem;opacity:.92}
 @keyframes live{50%{opacity:.3}}
@@ -141,6 +141,12 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svNow small{display:block;color:var(--mut);font-size:.76rem}
 .svNow b{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
 .svCap{margin:28px 0 8px;font-size:.8rem;text-align:right}
+.svGrid{gap:0;margin-top:12px;border-bottom:0}
+.svGrid>div{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+.svGrid>.svMsg{grid-column:1/-1;color:var(--mut);font-size:.88rem}
+.svGrid b.bad{color:var(--err)}
+.svNote{margin:10px 0 0;font-size:.78rem}
+.svSub{margin-left:6px;font-size:.78rem;font-weight:400}
 #svSvc,#svErr{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 #svSvc>li{padding:18px 0 16px;border-bottom:1px solid var(--line)}
 .svTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -160,7 +166,8 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svHead h2{margin:0}
 .rg{display:flex;gap:18px}
 .svChart{padding:16px 0 8px;border-bottom:1px solid var(--line)}
-#svCharts{border-top:1px solid var(--line);margin-top:8px}
+#svCharts,#svReq{border-top:1px solid var(--line);margin-top:8px}
+#svReq:empty{display:none}
 .svChartHead{display:flex;justify-content:space-between;align-items:baseline}
 .svChartHead b{font-size:.92rem}
 .svChartHead span{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -172,6 +179,10 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svPlot .ln{fill:none;stroke:var(--ok);stroke-width:1.6;stroke-linejoin:round}
 .svPlot .ar{fill:var(--ok);opacity:.12}
 .svPlot .pt{fill:var(--ok)}
+.svPlot .bar{fill:var(--ok)}
+.svPlot .bar.e{fill:var(--err)}
+.svPlot .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes grow{from{transform:scaleY(0)}}
 .svPlot .cl{stroke:var(--mut);stroke-width:1;stroke-dasharray:2 3}
 .svPlot .cd{fill:var(--bg);stroke:var(--ok);stroke-width:2}
 .svPlot .draw{stroke-dasharray:1;animation:draw 1s .1s cubic-bezier(.2,.7,.2,1) backwards}
@@ -278,18 +289,22 @@ button.grip:disabled{cursor:default;opacity:.4}
     <button class="block" id="stMore" type="button" hidden></button>
   </section>
   <section id="tabStatus" hidden>
-    <div class="svBanner idle" id="svBanner"><strong>측정 중입니다...</strong><span></span></div>
+    <div class="svBanner idle" id="svBanner"><strong>확인 중</strong><span></span></div>
     <div class="svNow" id="svNow"></div>
     <p class="svCap mut">최근 90일 가동률 · 이 관리자 페이지를 열어 둔 동안 1분마다 직접 측정한 기록입니다</p>
     <ul id="svSvc"></ul>
     <div class="svHead">
-      <h2>응답 시간</h2>
+      <h2>서버 통계</h2>
       <div class="rg" id="svRange">
         <button class="tab" type="button" data-r="d" aria-selected="true">24시간</button>
         <button class="tab" type="button" data-r="w" aria-selected="false">7일</button>
         <button class="tab" type="button" data-r="m" aria-selected="false">30일</button>
       </div>
     </div>
+    <div class="svNow svGrid" id="svStats"><div class="svMsg">불러오는 중...</div></div>
+    <div id="svReq"></div>
+    <p class="note mut svNote">접속자·학생·예매 인원은 현재 기준이고, 나머지는 위에서 고른 기간의 합계입니다. 서버(Worker)가 직접 집계한 값입니다.</p>
+    <h2>응답 시간 <span class="mut svSub">이 기기에서 측정</span></h2>
     <div id="svCharts"></div>
     <h2>최근 오류</h2>
     <ul id="svErr"></ul>
@@ -633,7 +648,7 @@ const SVC = [
 const Mon = (() => {
   const KEY = "monitor.v1", H = 36e5, D = 864e5, SLOW = 1200;
   const SPAN = { d: D, w: 7 * D, m: 30 * D }, STEP = { d: 3e5, w: H, m: 6 * H };
-  let db, timer = null, lastTick = 0, range = "d", drawNext = true; const plots = {};
+  let db, timer = null, lastTick = 0, range = "d", drawNext = true, stats = null, statsMsg = "불러오는 중...", statsP = null, statsAnim = true; const plots = {};
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
   if (!db || typeof db.s !== "object" || !Array.isArray(db.e)) db = { s: {}, e: [] };
   const svc = (id) => (db.s[id] ||= { raw: [], hr: {} });
@@ -671,14 +686,15 @@ const Mon = (() => {
     if (!force && Date.now() - lastTick < 15000) return;
     lastTick = Date.now();
     await Promise.all(active().map(async (s) => { const r = await probe(s); rec(s.id, r.ok, r.ms); if (!r.ok) pushErr(s.name, r.why); }));
-    save(); if (visible()) draw();
+    save(); if (visible()) await loadStats();
+    if (visible()) draw();
   }
 
   // ----- 계산 -----
   const last = (id) => { const r = svc(id).raw; return r[r.length - 1]; };
   function state(id) {
     const l = last(id);
-    return !l ? ["idle", "확인 중"] : !l[2] ? ["err", "장애"] : l[1] > SLOW ? ["warn", "느림"] : ["ok", "정상"];
+    return !l ? ["idle", "확인 중"] : !l[2] ? ["err", "오류"] : l[1] > SLOW ? ["warn", "느림"] : ["ok", "정상"];
   }
   function days(id) {
     const today = dayKey(Date.now()), base = today - 89, out = Array.from({ length: 90 }, (_, i) => ({ d: base + i, n: 0, f: 0, s: 0 }));
@@ -696,20 +712,18 @@ const Mon = (() => {
 
   // ----- 그리기 -----
   function banner(list) {
-    const st = list.map((s) => state(s.id)[0]), b = $("#svBanner");
-    let c = "ok", msg = "모든 시스템이 정상 운영 중입니다";
-    if (st.every((x) => x === "idle")) { c = "idle"; msg = "측정 중입니다..."; }
-    else if (st.includes("err")) { c = "err"; msg = st.every((x) => x === "err") ? "모든 서비스에 장애가 있습니다" : "일부 서비스에 장애가 있습니다"; }
-    else if (st.includes("warn")) { c = "warn"; msg = "일부 서비스의 응답이 느립니다"; }
+    const cs = list.map((s) => state(s.id)[0]), b = $("#svBanner");
+    const c = cs.every((x) => x === "idle") ? "idle" : cs.includes("err") ? "err" : cs.includes("warn") ? "warn" : "ok";
+    const bad = list.filter((s, i) => cs[i] === "err" || cs[i] === "warn").map((s) => s.name).join(", ");
     const t = Math.max(0, ...list.map((s) => (last(s.id) || [0])[0]));
     b.className = "svBanner " + c;
-    b.innerHTML = `<strong>${msg}</strong><span>${t ? "업데이트 " + hm(t) : ""}</span>`;
+    b.innerHTML = `<strong>${{ idle: "확인 중", err: "오류", warn: "느림", ok: "정상" }[c]}</strong><span>${bad ? esc(bad) + " · " : ""}${t ? "업데이트 " + hm(t) : ""}</span>`;
   }
   function now(list) {
     const all = list.flatMap((s) => svc(s.id).raw), oks = all.filter((r) => r[2]), t = Math.max(0, ...all.map((r) => r[0]));
     const cell = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
     $("#svNow").innerHTML = cell("내 연결", navigator.onLine === false ? "오프라인" : "온라인")
-      + cell("평균 응답 (24시간)", oks.length ? Math.round(oks.reduce((a, r) => a + r[1], 0) / oks.length) + " ms" : "-")
+      + cell("측정 응답 (24시간)", oks.length ? Math.round(oks.reduce((a, r) => a + r[1], 0) / oks.length) + " ms" : "-")
       + cell("오류 (24시간)", all.length - oks.length + "건")
       + cell("마지막 측정", t ? hm(t, true) : "-");
   }
@@ -750,7 +764,7 @@ const Mon = (() => {
       const p = s.map((q, i) => (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.ms).toFixed(1)).join("");
       line += p; area += p + `L${X(s[s.length - 1].t).toFixed(1)} ${base}L${X(s[0].t).toFixed(1)} ${base}Z`;
     });
-    plots[id] = { w, pts: pts.map((p) => ({ x: X(p.t), y: Y(p.ms), t: p.t, ms: p.ms, f: p.f })) };
+    plots[id] = { w, pts: pts.map((p) => ({ x: X(p.t), y: Y(p.ms), tip: (range === "d" ? "" : md(p.t) + " ") + hm(p.t) + " · " + Math.round(p.ms) + " ms" + (p.f ? ` · 오류 ${p.f}건` : "") })) };
     return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="응답 시간 그래프">${g}
       <path class="ar${fd}" d="${area}"/><path class="ln${d}" pathLength="1" d="${line}"/>${dots}
       <line class="cl" y1="${T}" y2="${h - B}" hidden/><circle class="cd" r="3.5" hidden/></svg>`
@@ -767,18 +781,69 @@ const Mon = (() => {
     });
     drawNext = false;
   }
+  // ----- 서버 통계 (Worker가 집계한 값) -----
+  const FIELDS = ["req", "adm", "e4", "e5", "ms_sum", "ms_cnt", "ms_max", "login_ok", "login_fail", "reserve", "cancel"];
+  const zero = (t, key) => Object.assign({ t, key }, ...FIELDS.map((k) => ({ [k]: 0 })));
+  function loadStats() {
+    return (statsP ||= (async () => {
+      try { stats = await api("/api/admin/stats"); statsMsg = ""; }
+      catch (e) { stats = null; statsMsg = `서버 통계를 불러오지 못했습니다 (${e.message}). worker.js를 최신 버전으로 배포했는지 확인하세요.`; }
+    })().finally(() => (statsP = null)));
+  }
+  function reqBuckets() { // 24시간은 1시간 단위, 7일·30일은 하루 단위로 묶음
+    const n = range === "d" ? 24 : range === "w" ? 7 : 30, nowT = Date.now(), out = [], off = new Date().getTimezoneOffset() * 6e4;
+    const end = range === "d" ? Math.floor(nowT / H) : dayKey(nowT);
+    for (let i = 0; i < n; i++) { const k = end - n + 1 + i; out.push(zero(range === "d" ? k * H : k * D + off, k)); }
+    const idx = new Map(out.map((o, i) => [o.key, i]));
+    for (const r of stats ? stats.hours : []) {
+      const o = out[idx.get(range === "d" ? r.h : dayKey(r.h * H))]; if (!o) continue;
+      for (const k of FIELDS) o[k] = k === "ms_max" ? Math.max(o[k], r[k]) : o[k] + r[k];
+    }
+    return out;
+  }
+  const niceN = (m) => [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((x) => x >= m) || Math.ceil(m / 10000) * 10000;
+  function reqPlot(b, w, anim) {
+    const h = 150, L = 34, R = 6, T = 8, B = 20, n = b.length, slot = (w - L - R) / n, bw = Math.max(2, slot * 0.7);
+    const max = niceN(Math.max(0, ...b.map((o) => o.req)) * 1.1), Y = (v) => T + (1 - v / max) * (h - T - B), base = Y(0);
+    const lab = (o) => (range === "d" ? md(o.t) + " " + pad(new Date(o.t).getHours()) + "시" : md(o.t));
+    let g = [0, max / 2, max].map((v) => `<line class="gl" x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+    for (let i = 0; i <= 4; i++) {
+      const k = Math.min(n - 1, Math.round(((n - 1) * i) / 4)), x = L + slot * (k + 0.5);
+      g += `<text x="${i === 0 ? L : i === 4 ? w - R : x}" y="${h - 4}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${range === "d" ? pad(new Date(b[k].t).getHours()) + "시" : md(b[k].t)}</text>`;
+    }
+    const bars = b.map((o, i) => o.req ? `<rect class="bar${o.e5 ? " e" : ""}${anim ? " grow" : ""}" style="animation-delay:${i * 12}ms" x="${(L + slot * i + (slot - bw) / 2).toFixed(1)}" y="${Y(o.req).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - Y(o.req)).toFixed(1)}"/>` : "").join("");
+    plots.req = { w, pts: b.map((o, i) => ({ x: L + slot * (i + 0.5), y: Y(o.req), tip: lab(o) + " · 요청 " + o.req + "건" + (o.e5 ? ` · 서버 오류 ${o.e5}건` : "") + (o.e4 ? ` · 거부 ${o.e4}건` : "") })) };
+    const none = b.every((o) => !o.req);
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="요청 수 그래프">${g}${bars}
+      <line class="cl" y1="${T}" y2="${h - B}" hidden/><circle class="cd" r="3.5" hidden/></svg>`
+      + (none ? `<div class="svEmpty">아직 기록된 요청이 없습니다</div>` : "") + `<div class="svTip" hidden></div>`;
+  }
+  function drawStats() {
+    const box = $("#svStats"), rq = $("#svReq");
+    if (!stats) { box.innerHTML = `<div class="svMsg">${esc(statsMsg)}</div>`; rq.innerHTML = ""; return; }
+    const b = reqBuckets(), sum = (k) => b.reduce((a, o) => a + o[k], 0), T = stats.totals, A = stats.active;
+    const cnt = sum("ms_cnt"), avg = cnt ? Math.round(sum("ms_sum") / cnt) : null, mx = Math.max(0, ...b.map((o) => o.ms_max));
+    const cell = (k, v, bad) => `<div><small>${k}</small><b${bad ? ' class="bad"' : ""}>${v}</b></div>`, num = (v) => Number(v).toLocaleString();
+    box.innerHTML = cell("접속자 (5분)", A.m5 + "명") + cell("접속자 (30분)", A.m30 + "명") + cell("등록 학생", num(T.students) + "명") + cell("예매 인원 / 정원", num(T.reservations) + " / " + num(T.capacity))
+      + cell("요청 수", num(sum("req")) + "건") + cell("서버 오류 (5xx)", sum("e5") + "건", sum("e5") > 0) + cell("요청 거부 (4xx)", sum("e4") + "건")
+      + cell("서버 처리 시간 (평균 / 최대)", avg === null ? "-" : avg + " / " + mx + " ms")
+      + cell("로그인 성공", num(sum("login_ok"))) + cell("로그인 실패", num(sum("login_fail"))) + cell("예매", num(sum("reserve"))) + cell("예매 취소", num(sum("cancel")));
+    rq.innerHTML = `<div class="svChart" data-id="req"><div class="svChartHead"><b>요청 수 <span class="mut" style="font-weight:400;font-size:.78rem">${range === "d" ? "1시간 단위" : "하루 단위"}</span></b><span>${num(sum("req"))}건</span></div><div class="svPlot"></div></div>`;
+    const pl = rq.querySelector(".svPlot");
+    pl.innerHTML = reqPlot(b, Math.max(280, Math.floor(pl.clientWidth || rq.clientWidth)), statsAnim);
+    statsAnim = false;
+  }
   function errs() {
     $("#svErr").innerHTML = db.e.length ? db.e.slice(0, 10).map(([t, n, w]) => {
       const d = new Date(t);
       return `<li><i class="dot"></i><span class="tm">${d.getMonth() + 1}/${d.getDate()} ${hm(t, true)}</span><b>${esc(n)}</b><span class="why">${esc(w)}</span></li>`;
     }).join("") : `<li class="mut">최근 오류가 없습니다.</li>`;
   }
-  function draw() { const list = active(); banner(list); now(list); rows(list); charts(list); errs(); }
+  function draw() { const list = active(); banner(list); now(list); rows(list); drawStats(); charts(list); errs(); }
 
   // ----- 그래프 위에 손가락/마우스를 올리면 값 표시 -----
-  const box = $("#svCharts");
-  const hide = () => box.querySelectorAll(".cl,.cd,.svTip").forEach((e) => (e.hidden = true));
-  box.addEventListener("pointermove", (e) => {
+  const hide = () => document.querySelectorAll("#tabStatus .cl, #tabStatus .cd, #tabStatus .svTip").forEach((e) => (e.hidden = true));
+  function hover(e) {
     const pl = e.target.closest(".svPlot"); hide(); if (!pl) return;
     const P = plots[pl.parentElement.dataset.id]; if (!P || !P.pts.length) return;
     const x = e.clientX - pl.getBoundingClientRect().left;
@@ -786,18 +851,18 @@ const Mon = (() => {
     if (Math.abs(p.x - x) > 48) return;
     const cl = pl.querySelector(".cl"), cd = pl.querySelector(".cd"), tip = pl.querySelector(".svTip");
     cl.setAttribute("x1", p.x); cl.setAttribute("x2", p.x); cd.setAttribute("cx", p.x); cd.setAttribute("cy", p.y);
-    tip.textContent = (range === "d" ? "" : md(p.t) + " ") + hm(p.t) + " · " + Math.round(p.ms) + " ms" + (p.f ? ` · 오류 ${p.f}건` : "");
+    tip.textContent = p.tip;
     tip.style.left = Math.min(Math.max(p.x, 60), P.w - 60) + "px"; tip.style.top = p.y - 8 + "px";
     cl.hidden = cd.hidden = tip.hidden = false;
-  });
-  box.addEventListener("pointerleave", hide);
+  }
+  for (const q of ["#svCharts", "#svReq"]) { $(q).addEventListener("pointermove", hover); $(q).addEventListener("pointerleave", hide); }
 
   // ----- 조작 -----
   $("#svRange").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     range = b.dataset.r; drawNext = true;
     $("#svRange").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    charts(active());
+    statsAnim = true; charts(active()); drawStats();
   };
   $("#svCheck").onclick = (e) => act(e.currentTarget, "확인 중...", () => tick(true));
   $("#svClear").onclick = () => {
@@ -806,14 +871,14 @@ const Mon = (() => {
   };
   addEventListener("online", () => timer && tick(true));
   addEventListener("offline", () => visible() && now(active()));
-  addEventListener("resize", () => { clearTimeout(Mon.rt); Mon.rt = setTimeout(() => visible() && charts(active()), 150); });
+  addEventListener("resize", () => { clearTimeout(Mon.rt); Mon.rt = setTimeout(() => visible() && (charts(active()), drawStats()), 150); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) { tick(); if (visible()) draw(); } });
 
   return {
     err,
     start() { if (!timer) { timer = setInterval(() => tick(true), 60000); tick(); } },
     stop() { clearInterval(timer); timer = null; },
-    open() { this.start(); drawNext = true; draw(); tick(); },
+    open() { this.start(); drawNext = true; statsAnim = true; draw(); loadStats().then(() => visible() && drawStats()); tick(); },
   };
 })();
 
