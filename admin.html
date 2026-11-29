@@ -140,13 +140,12 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svNow div{padding:14px 0}
 .svNow small{display:block;color:var(--mut);font-size:.76rem}
 .svNow b{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
-.svCap{margin:28px 0 8px;font-size:.8rem;text-align:right}
+.svCap{margin:4px 0 12px;font-size:.8rem}
+.svH2{margin-top:40px}
 .svGrid{gap:0;margin-top:12px;border-bottom:0}
 .svGrid>div{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
 .svGrid>.svMsg{grid-column:1/-1;color:var(--mut);font-size:.88rem}
 .svGrid b.bad{color:var(--err)}
-.svNote{margin:10px 0 0;font-size:.78rem}
-.svSub{margin-left:6px;font-size:.78rem;font-weight:400}
 #svSvc,#svErr{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 #svSvc>li{padding:18px 0 16px;border-bottom:1px solid var(--line)}
 .svTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
@@ -162,12 +161,12 @@ button.grip:disabled{cursor:default;opacity:.4}
 .bars i.g{background:var(--ok)}.bars i.y{background:var(--warn)}.bars i.r{background:var(--err)}
 .barsFoot{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.76rem;white-space:nowrap}
 .barsFoot i{flex:1;height:1px;background:var(--line)}
-.svHead{display:flex;justify-content:space-between;align-items:flex-end;margin-top:40px}
+.svHead{display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px}
 .svHead h2{margin:0}
 .rg{display:flex;gap:18px}
 .svChart{padding:16px 0 8px;border-bottom:1px solid var(--line)}
-#svCharts,#svReq{border-top:1px solid var(--line);margin-top:8px}
-#svReq:empty{display:none}
+#svCharts{border-top:1px solid var(--line);margin-top:8px}
+#svCharts:empty{display:none}
 .svChartHead{display:flex;justify-content:space-between;align-items:baseline}
 .svChartHead b{font-size:.92rem}
 .svChartHead span{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -290,25 +289,22 @@ button.grip:disabled{cursor:default;opacity:.4}
   </section>
   <section id="tabStatus" hidden>
     <div class="svBanner idle" id="svBanner"><strong>확인 중</strong><span></span></div>
-    <div class="svNow" id="svNow"></div>
-    <p class="svCap mut">최근 90일 가동률 · 이 관리자 페이지를 열어 둔 동안 1분마다 직접 측정한 기록입니다</p>
-    <ul id="svSvc"></ul>
     <div class="svHead">
-      <h2>서버 통계</h2>
+      <h2>서버 상태</h2>
       <div class="rg" id="svRange">
-        <button class="tab" type="button" data-r="d" aria-selected="true">24시간</button>
-        <button class="tab" type="button" data-r="w" aria-selected="false">7일</button>
-        <button class="tab" type="button" data-r="m" aria-selected="false">30일</button>
+        <button class="tab" type="button" data-r="30" aria-selected="true">30분</button>
+        <button class="tab" type="button" data-r="180" aria-selected="false">3시간</button>
+        <button class="tab" type="button" data-r="1440" aria-selected="false">24시간</button>
       </div>
     </div>
+    <p class="svCap mut" id="svCap"></p>
+    <ul id="svSvc"></ul>
+    <h2 class="svH2">통계</h2>
     <div class="svNow svGrid" id="svStats"><div class="svMsg">불러오는 중...</div></div>
-    <div id="svReq"></div>
-    <p class="note mut svNote">접속자·학생·예매 인원은 현재 기준이고, 나머지는 위에서 고른 기간의 합계입니다. 서버(Worker)가 직접 집계한 값입니다.</p>
-    <h2>응답 시간 <span class="mut svSub">이 기기에서 측정</span></h2>
     <div id="svCharts"></div>
     <h2>최근 오류</h2>
     <ul id="svErr"></ul>
-    <div class="strip"><button id="svCheck" type="button">지금 확인</button><button id="svClear" type="button">기록 지우기</button></div>
+    <button class="block" id="svCheck" type="button">지금 새로고침</button>
   </section>
   </div>
 </main>
@@ -338,13 +334,12 @@ async function act(btn, label, fn) {
 async function api(path, opts = {}) {
   let r;
   try { r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", "X-Admin-Password": pw } }); }
-  catch (e) { Mon.err(`${opts.method || "GET"} ${path} · 연결 실패`); e.net = true; throw e; }
-  if (r.status >= 500) Mon.err(`${opts.method || "GET"} ${path} · HTTP ${r.status}`);
+  catch (e) { e.net = true; throw e; }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status });
   return d;
 }
-function show(on) { $("#panel").hidden = !on; $("#loginForm").hidden = on; $("#tools").hidden = !on; $("#tabs").hidden = !on; $("#curLabel").hidden = on; if (on) Mon.start(); else { Mon.stop(); showTab("movies"); } }
+function show(on) { $("#panel").hidden = !on; $("#loginForm").hidden = on; $("#tools").hidden = !on; $("#tabs").hidden = !on; $("#curLabel").hidden = on; if (!on) { Mon.stop(); showTab("movies"); } }
 function logout(m = "") { dirty = false; pw = ""; sessionStorage.removeItem("adminPw"); show(false); say(m); }
 
 async function load() {
@@ -639,207 +634,151 @@ $("#stExport").onclick = () => {
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = "학번이름.csv"; a.click();
 };
 
-// ---------- 서버 상태 (이 브라우저에서 직접 측정) ----------
-const SVC = [
-  { id: "api", name: "예매 서버", host: new URL(API).host, url: () => API + "/api/screenings", init: () => ({}), good: (c) => c < 500 },
-  { id: "admin", name: "관리자 서버", host: new URL(API).host, url: () => API + "/api/admin/screenings", init: () => ({ headers: { "X-Admin-Password": pw } }), good: (c) => c < 500, need: () => !!pw },
-  { id: "web", name: "예매 페이지", host: location.host, url: () => new URL("index.html", location.href).href + "?_=" + Date.now(), init: () => ({ method: "HEAD" }), good: (c) => c < 400, need: () => /^https?:$/.test(location.protocol) },
-];
+// ---------- 서버 상태 (Worker가 1분마다 DB에 기록해 둔 값을 보여줍니다) ----------
+// 이 페이지를 열어 두지 않아도 Worker가 계속 기록하므로, 열 때마다 최근 기록이 바로 보입니다.
 const Mon = (() => {
-  const KEY = "monitor.v1", H = 36e5, D = 864e5, SLOW = 1200;
-  const SPAN = { d: D, w: 7 * D, m: 30 * D }, STEP = { d: 3e5, w: H, m: 6 * H };
-  let db, timer = null, lastTick = 0, range = "d", drawNext = true, stats = null, statsMsg = "불러오는 중...", statsP = null, statsAnim = true; const plots = {};
-  try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
-  if (!db || typeof db.s !== "object" || !Array.isArray(db.e)) db = { s: {}, e: [] };
-  const svc = (id) => (db.s[id] ||= { raw: [], hr: {} });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
-  const active = () => SVC.filter((s) => !s.need || s.need());
-  const visible = () => !$("#tabStatus").hidden && !$("#panel").hidden;
+  const MS = 60000, SLOW = 1000;
+  const INFO = { 30: ["30분", "1분"], 180: ["3시간", "5분"], 1440: ["24시간", "30분"] };
+  const EVERY = { 30: 30000, 180: 60000, 1440: 120000 }; // 자동 새로고침 주기 (DB 읽기 횟수 절약, 화면을 보고 있을 때만 동작)
+  const MSL = [50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000], CNT = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+  let range = 30, data = null, msg = "불러오는 중...", timer = null, busy = null, anim = true, updated = 0; const plots = {};
+  try { localStorage.removeItem("monitor.v1"); } catch {} // 이전 버전의 브라우저 측정 기록 삭제
+  const tabOn = () => !$("#tabStatus").hidden && !$("#panel").hidden;
   const pad = (n) => String(n).padStart(2, "0");
   const hm = (t, sec) => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + (sec ? ":" + pad(d.getSeconds()) : ""); };
   const md = (t) => { const d = new Date(t); return d.getMonth() + 1 + "/" + d.getDate(); };
-  const dayKey = (t) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4) / D);
+  const when = (t) => (range === 1440 ? md(t) + " " : "") + hm(t);
+  const num = (v) => Number(v || 0).toLocaleString();
+  const nice = (list, m) => list.find((x) => x >= m) || Math.ceil(m / list[list.length - 1]) * list[list.length - 1];
+  const avg = (r) => (r && r.ms_cnt ? r.ms_sum / r.ms_cnt : null);
+  const LABEL = { ok: "정상", warn: "느림", err: "오류", idle: "확인 중" };
 
-  async function probe(s) {
-    const c = new AbortController(), to = setTimeout(() => c.abort(), 8000), t0 = performance.now();
-    try {
-      const r = await fetch(s.url(), { ...s.init(), cache: "no-store", signal: c.signal });
-      const ms = Math.round(performance.now() - t0);
-      if (r.body) r.body.cancel().catch(() => {});
-      return s.good(r.status) ? { ok: 1, ms } : { ok: 0, ms, why: "HTTP " + r.status };
-    } catch { return { ok: 0, ms: 0, why: c.signal.aborted ? "시간 초과 (8초)" : "연결 실패" }; }
-    finally { clearTimeout(to); }
+  // ----- 불러오기 -----
+  async function refresh() {
+    if (busy) return busy;
+    busy = (async () => {
+      let r;
+      do {
+        r = range;
+        try { const d = await api("/api/admin/stats?range=" + r); if (r === range) { data = d; msg = ""; updated = Date.now(); } }
+        catch (e) {
+          data = null; updated = Date.now();
+          msg = e.net ? "서버에 연결할 수 없습니다." : e.status === 404 ? "서버 통계를 쓰려면 worker.js를 최신 버전(v12)으로 배포하세요." : e.message;
+        }
+      } while (r !== range); // 불러오는 사이에 기간을 바꿨으면 다시
+    })().finally(() => (busy = null));
+    await busy;
+    if (tabOn()) draw();
   }
-  function rec(id, ok, ms) {
-    const t = Date.now(), v = svc(id), h = Math.floor(t / H);
-    v.raw.push([t, ms, ok]);
-    while (v.raw.length && v.raw[0][0] < t - D) v.raw.shift();
-    const b = (v.hr[h] ||= [0, 0, 0, 0]);
-    b[0]++; if (ok) { b[2] += ms; b[3] = Math.max(b[3], ms); } else b[1]++;
-    for (const k in v.hr) if (k < h - 2160) delete v.hr[k];
-  }
-  const pushErr = (name, why) => { db.e.unshift([Date.now(), name, why]); db.e.length = Math.min(db.e.length, 30); };
-  function err(why) { pushErr("관리자 서버", why); save(); if (visible()) errs(); } // 실제 요청 중 생긴 서버 오류
-
-  async function tick(force) {
-    if (navigator.onLine === false) return;
-    if (!force && Date.now() - lastTick < 15000) return;
-    lastTick = Date.now();
-    await Promise.all(active().map(async (s) => { const r = await probe(s); rec(s.id, r.ok, r.ms); if (!r.ok) pushErr(s.name, r.why); }));
-    save(); if (visible()) await loadStats();
-    if (visible()) draw();
+  function buckets() { // 기간을 일정한 칸(1분/5분/30분)으로 나누고, 기록이 없는 칸은 r = null
+    if (!data) return [];
+    const map = new Map(data.rows.map((r) => [r.b, r])), n = data.range / data.step;
+    return Array.from({ length: n }, (_, i) => { const b = data.start + i * data.step; return { t: b * MS, r: map.get(b) || null }; });
   }
 
-  // ----- 계산 -----
-  const last = (id) => { const r = svc(id).raw; return r[r.length - 1]; };
-  function state(id) {
-    const l = last(id);
-    return !l ? ["idle", "확인 중"] : !l[2] ? ["err", "오류"] : l[1] > SLOW ? ["warn", "느림"] : ["ok", "정상"];
+  // ----- 칸별 상태: g 정상 / y 느림 / r 오류 / n 기록 없음 -----
+  // 실패가 전체의 일정 비율 이상이면 오류(r), 그보다 적게 섞여 있으면 일부 오류(y)로 봅니다 (한 번 삐끗했다고 칸 전체를 빨갛게 칠하지 않도록)
+  const fails = (f, n, ratio) => (!f ? 0 : f / n >= ratio ? 2 : 1);
+  const lvl = (f, n, ratio, slow) => ["g", "y", "r"][Math.max(fails(f, n, ratio), slow ? 1 : 0)];
+  const SV = [
+    { id: "api", name: "예매 서버", note: "실제 요청 기준", st: (r) => (!r || !(r.req + r.adm) ? "n" : lvl(r.e5, r.req + r.adm, 0.05, avg(r) > SLOW)), val: avg },
+    { id: "db", name: "데이터베이스", note: "1분마다 점검", st: (r) => (!r || !r.db_n ? "n" : lvl(r.db_f, r.db_n, 0.2, r.db_avg > 800)), val: (r) => r && r.db_avg },
+    { id: "site", name: "예매 페이지", note: "1분마다 점검", optional: true, st: (r) => (!r || !r.site_n ? "n" : lvl(r.site_f, r.site_n, 0.2, r.site_avg > 1500)), val: (r) => r && r.site_avg },
+  ];
+  function nowState(id) { // 최근 5분 기록으로 지금 상태 판단: 실패가 일부면 느림, 많으면 오류
+    const c = data.recent, pick = (f, n, ratio, slow) => ["ok", "warn", "err"][Math.max(fails(f, n, ratio), slow ? 1 : 0)];
+    if (id === "api") return pick(c.e5, c.ms_cnt + 0, 0.05, c.ms_cnt && c.ms_sum / c.ms_cnt > SLOW);
+    if (id === "db") return c.db_n ? pick(c.db_f, c.db_n, 0.4, c.db_avg > 800) : data.db_ms > 1500 ? "warn" : "ok";
+    return c.site_n ? pick(c.site_f, c.site_n, 0.4, c.site_avg > 1500) : "ok";
   }
-  function days(id) {
-    const today = dayKey(Date.now()), base = today - 89, out = Array.from({ length: 90 }, (_, i) => ({ d: base + i, n: 0, f: 0, s: 0 }));
-    for (const [h, v] of Object.entries(svc(id).hr)) { const o = out[dayKey(h * H) - base]; if (o) { o.n += v[0]; o.f += v[1]; o.s += v[2]; } }
-    return out;
-  }
-  function series(id) {
-    const now = Date.now(), from = now - SPAN[range], step = STEP[range], b = new Map();
-    const add = (t, n, f, s) => { const i = Math.floor(t / step), o = b.get(i) || { n: 0, f: 0, s: 0 }; o.n += n; o.f += f; o.s += s; b.set(i, o); };
-    if (range === "d") svc(id).raw.forEach(([t, ms, ok]) => t >= from && add(t, 1, ok ? 0 : 1, ok ? ms : 0));
-    else for (const [h, v] of Object.entries(svc(id).hr)) if (h * H >= from) add(h * H, v[0], v[1], v[2]);
-    return [...b.entries()].sort((a, c) => a[0] - c[0]).map(([i, v]) => ({ t: i * step + step / 2, ms: v.n - v.f ? v.s / (v.n - v.f) : null, f: v.f }));
-  }
-  const nice = (m) => [50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000].find((x) => x >= m) || Math.ceil(m / 1000) * 1000;
+  const nowMs = (id) => { const c = data.recent, v = id === "api" ? (c.ms_cnt ? c.ms_sum / c.ms_cnt : null) : id === "db" ? (c.db_n ? c.db_avg : data.db_ms) : c.site_avg; return v === null || v === undefined ? "" : "~" + Math.round(v) + "ms"; };
+  const shown = (b) => SV.filter((s) => !s.optional || b.some((x) => x.r && x.r.site_n));
 
   // ----- 그리기 -----
-  function banner(list) {
-    const cs = list.map((s) => state(s.id)[0]), b = $("#svBanner");
-    const c = cs.every((x) => x === "idle") ? "idle" : cs.includes("err") ? "err" : cs.includes("warn") ? "warn" : "ok";
-    const bad = list.filter((s, i) => cs[i] === "err" || cs[i] === "warn").map((s) => s.name).join(", ");
-    const t = Math.max(0, ...list.map((s) => (last(s.id) || [0])[0]));
-    b.className = "svBanner " + c;
-    b.innerHTML = `<strong>${{ idle: "확인 중", err: "오류", warn: "느림", ok: "정상" }[c]}</strong><span>${bad ? esc(bad) + " · " : ""}${t ? "업데이트 " + hm(t) : ""}</span>`;
+  function banner(b) {
+    const el = $("#svBanner");
+    if (!data) { const wait = msg === "불러오는 중..."; el.className = "svBanner " + (wait ? "idle" : "err"); el.innerHTML = `<strong>${wait ? "확인 중" : "오류"}</strong><span>${wait ? "" : esc(msg)}</span>`; return; }
+    const st = shown(b).map((s) => [s, nowState(s.id)]), c = st.some((x) => x[1] === "err") ? "err" : st.some((x) => x[1] === "warn") ? "warn" : "ok";
+    const bad = st.filter((x) => x[1] !== "ok").map((x) => x[0].name).join(", ");
+    el.className = "svBanner " + c;
+    el.innerHTML = `<strong>${LABEL[c]}</strong><span>${bad ? esc(bad) + " · " : ""}업데이트 ${hm(updated, true)}</span>`;
   }
-  function now(list) {
-    const all = list.flatMap((s) => svc(s.id).raw), oks = all.filter((r) => r[2]), t = Math.max(0, ...all.map((r) => r[0]));
-    const cell = (k, v) => `<div><small>${k}</small><b>${v}</b></div>`;
-    $("#svNow").innerHTML = cell("내 연결", navigator.onLine === false ? "오프라인" : "온라인")
-      + cell("측정 응답 (24시간)", oks.length ? Math.round(oks.reduce((a, r) => a + r[1], 0) / oks.length) + " ms" : "-")
-      + cell("오류 (24시간)", all.length - oks.length + "건")
-      + cell("마지막 측정", t ? hm(t, true) : "-");
-  }
-  function rows(list) {
-    $("#svSvc").innerHTML = list.map((s) => {
-      const [c, label] = state(s.id), l = last(s.id), ds = days(s.id);
-      let n = 0, f = 0;
-      const bars = ds.map((o) => {
-        n += o.n; f += o.f;
-        const up = o.n ? (100 * (o.n - o.f)) / o.n : null, dt = new Date(o.d * D + new Date().getTimezoneOffset() * 6e4);
-        const when = dt.getMonth() + 1 + "월 " + dt.getDate() + "일";
-        const cls = up === null ? "" : up >= 99 ? "g" : up >= 95 ? "y" : "r";
-        const tip = up === null ? when + " · 기록 없음" : `${when} · 가동률 ${up.toFixed(2)}%` + (o.n - o.f ? ` · 평균 ${Math.round(o.s / (o.n - o.f))}ms` : "");
-        return `<i class="${cls}" title="${tip}"></i>`;
+  function services(b) {
+    $("#svCap").textContent = data ? `최근 ${INFO[range][0]} · ${INFO[range][1]} 단위 · 서버가 1분마다 직접 기록한 값입니다` : "";
+    $("#svSvc").innerHTML = !data ? "" : shown(b).map((s) => {
+      const sts = b.map((x) => s.st(x.r)), real = sts.filter((x) => x !== "n"), okn = real.filter((x) => x !== "r").length, c = nowState(s.id);
+      const bars = b.map((x, i) => {
+        const v = s.val(x.r), t = when(x.t) + " · " + ({ g: "정상", y: "느림 · 일부 오류", r: "오류", n: "기록 없음" })[sts[i]] + (v ? " · 평균 " + Math.round(v) + "ms" : "") + (s.id === "api" && x.r && x.r.req ? " · 요청 " + x.r.req + "건" : "");
+        return `<i class="${sts[i] === "n" ? "" : sts[i]}" title="${t}"></i>`;
       }).join("");
-      const up = n ? ((100 * (n - f)) / n).toFixed(2) + " % 가동률" : "기록 없음";
-      return `<li><div class="svTop"><span><b>${esc(s.name)}</b><span class="host">${esc(s.host)}</span></span>
-        <span class="svState"><em>${l && l[2] ? "~" + l[1] + "ms" : ""}</em><i class="svDot ${c}"></i><span class="t ${c}">${label}</span></span></div>
-        <div class="bars">${bars}</div><div class="barsFoot"><span>90일 전</span><i></i><span>${up}</span><i></i><span>오늘</span></div></li>`;
+      return `<li><div class="svTop"><span><b>${s.name}</b><span class="host">${s.note}</span></span><span class="svState"><em>${nowMs(s.id)}</em><i class="svDot ${c}"></i><span class="t ${c}">${LABEL[c]}</span></span></div>
+        <div class="bars">${bars}</div><div class="barsFoot"><span>${INFO[range][0]} 전</span><i></i><span>${real.length ? ((100 * okn) / real.length).toFixed(1) + " % 가동률" : "기록 없음"}</span><i></i><span>지금</span></div></li>`;
     }).join("");
   }
-  function plot(id, w) {
-    const h = 150, L = 34, R = 6, T = 8, B = 20, nowT = Date.now(), span = SPAN[range], from = nowT - span, step = STEP[range];
-    const all = series(id), pts = all.filter((p) => p.ms !== null);
-    const max = nice(Math.max(0, ...pts.map((p) => p.ms)) * 1.15), X = (t) => L + ((t - from) / span) * (w - L - R), Y = (v) => T + (1 - v / max) * (h - T - B);
-    let g = [0, max / 2, max].map((v) => `<line class="gl" x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("");
-    for (let i = 0; i <= 4; i++) {
-      const t = from + (span * i) / 4, x = i === 0 ? L : i === 4 ? w - R : X(t);
-      g += `<text x="${x}" y="${h - 4}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${range === "d" ? hm(t) : md(t)}</text>`;
-    }
-    g += all.filter((p) => p.f > 0).map((p) => `<line class="inc" x1="${X(p.t)}" x2="${X(p.t)}" y1="${T}" y2="${h - B}"/>`).join("");
-    const segs = []; let cur = [];
-    pts.forEach((p, i) => { if (i && p.t - pts[i - 1].t > step * 3) { segs.push(cur); cur = []; } cur.push(p); }); if (cur.length) segs.push(cur);
-    const base = Y(0), d = drawNext ? " draw" : "", fd = drawNext ? " fade" : "";
-    let line = "", area = "", dots = "";
-    segs.forEach((s) => {
-      if (s.length === 1) { dots += `<circle class="pt" cx="${X(s[0].t)}" cy="${Y(s[0].ms)}" r="2.5"/>`; return; }
-      const p = s.map((q, i) => (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.ms).toFixed(1)).join("");
-      line += p; area += p + `L${X(s[s.length - 1].t).toFixed(1)} ${base}L${X(s[0].t).toFixed(1)} ${base}Z`;
-    });
-    plots[id] = { w, pts: pts.map((p) => ({ x: X(p.t), y: Y(p.ms), tip: (range === "d" ? "" : md(p.t) + " ") + hm(p.t) + " · " + Math.round(p.ms) + " ms" + (p.f ? ` · 오류 ${p.f}건` : "") })) };
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="응답 시간 그래프">${g}
-      <path class="ar${fd}" d="${area}"/><path class="ln${d}" pathLength="1" d="${line}"/>${dots}
-      <line class="cl" y1="${T}" y2="${h - B}" hidden/><circle class="cd" r="3.5" hidden/></svg>`
-      + (pts.length ? "" : `<div class="svEmpty">아직 측정된 데이터가 없습니다</div>`) + `<div class="svTip" hidden></div>`;
+  function stats(b) {
+    const box = $("#svStats");
+    if (!data) { box.innerHTML = `<div class="svMsg">${esc(msg)}</div>`; return; }
+    const rs = b.map((x) => x.r).filter(Boolean), sum = (k) => rs.reduce((a, r) => a + (r[k] || 0), 0), T = data.totals, cnt = sum("ms_cnt");
+    const mx = Math.max(0, ...rs.map((r) => r.ms_max || 0)), peak = Math.max(0, ...rs.map((r) => r.users || 0));
+    const dn = rs.reduce((a, r) => a + (r.db_n - r.db_f), 0), dAvg = dn ? Math.round(rs.reduce((a, r) => a + (r.db_avg || 0) * (r.db_n - r.db_f), 0) / dn) : null;
+    const cell = (k, v, bad) => `<div><small>${k}</small><b${bad ? ' class="bad"' : ""}>${v}</b></div>`;
+    box.innerHTML = cell("접속자 (최근 2분)", num(data.users) + "명") + cell("접속자 최대 (" + INFO[range][0] + ")", num(peak) + "명") + cell("등록 학생", num(T.students) + "명") + cell("예매 인원 / 정원", num(T.reservations) + " / " + num(T.capacity))
+      + cell("요청 수", num(sum("req")) + "건") + cell("서버 오류 (5xx)", num(sum("e5")) + "건", sum("e5") > 0) + cell("요청 거부 (4xx)", num(sum("e4")) + "건")
+      + cell("서버 처리 시간 (평균 / 최대)", cnt ? Math.round(sum("ms_sum") / cnt) + " / " + mx + " ms" : "-")
+      + cell("로그인 성공", num(sum("login_ok"))) + cell("로그인 실패", num(sum("login_fail"))) + cell("예매 / 취소", num(sum("reserve")) + " / " + num(sum("cancel"))) + cell("DB 응답 (평균)", dAvg === null ? "-" : dAvg + " ms");
   }
-  function charts(list) {
-    const box = $("#svCharts");
-    if ([...box.children].map((c) => c.dataset.id).join() !== list.map((s) => s.id).join())
-      box.innerHTML = list.map((s) => `<div class="svChart" data-id="${s.id}"><div class="svChartHead"><b>${esc(s.name)} 응답 시간</b><span></span></div><div class="svPlot"></div></div>`).join("");
-    box.querySelectorAll(".svChart").forEach((c) => {
-      const id = c.dataset.id, l = last(id), p = c.querySelector(".svPlot");
-      c.querySelector(".svChartHead span").textContent = l && l[2] ? l[1] + " ms" : "-";
-      p.innerHTML = plot(id, Math.max(280, Math.floor(p.clientWidth || box.clientWidth)));
-    });
-    drawNext = false;
-  }
-  // ----- 서버 통계 (Worker가 집계한 값) -----
-  const FIELDS = ["req", "adm", "e4", "e5", "ms_sum", "ms_cnt", "ms_max", "login_ok", "login_fail", "reserve", "cancel"];
-  const zero = (t, key) => Object.assign({ t, key }, ...FIELDS.map((k) => ({ [k]: 0 })));
-  function loadStats() {
-    return (statsP ||= (async () => {
-      try { stats = await api("/api/admin/stats"); statsMsg = ""; }
-      catch (e) { stats = null; statsMsg = `서버 통계를 불러오지 못했습니다 (${e.message}). worker.js를 최신 버전으로 배포했는지 확인하세요.`; }
-    })().finally(() => (statsP = null)));
-  }
-  function reqBuckets() { // 24시간은 1시간 단위, 7일·30일은 하루 단위로 묶음
-    const n = range === "d" ? 24 : range === "w" ? 7 : 30, nowT = Date.now(), out = [], off = new Date().getTimezoneOffset() * 6e4;
-    const end = range === "d" ? Math.floor(nowT / H) : dayKey(nowT);
-    for (let i = 0; i < n; i++) { const k = end - n + 1 + i; out.push(zero(range === "d" ? k * H : k * D + off, k)); }
-    const idx = new Map(out.map((o, i) => [o.key, i]));
-    for (const r of stats ? stats.hours : []) {
-      const o = out[idx.get(range === "d" ? r.h : dayKey(r.h * H))]; if (!o) continue;
-      for (const k of FIELDS) o[k] = k === "ms_max" ? Math.max(o[k], r[k]) : o[k] + r[k];
-    }
-    return out;
-  }
-  const niceN = (m) => [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((x) => x >= m) || Math.ceil(m / 10000) * 10000;
-  function reqPlot(b, w, anim) {
+  const CH = [
+    { id: "users", title: "접속자", kind: "bar", val: (r) => r.users, tip: (r) => `접속자 ${r.users}명`, total: (rs) => "최대 " + Math.max(0, ...rs.map((r) => r.users || 0)) + "명" },
+    { id: "req", title: "요청 수", kind: "bar", val: (r) => r.req, bad: (r) => r.e5 > 0, tip: (r) => `요청 ${r.req}건` + (r.e5 ? ` · 서버 오류 ${r.e5}건` : "") + (r.e4 ? ` · 거부 ${r.e4}건` : ""), total: (rs) => num(rs.reduce((a, r) => a + r.req, 0)) + "건" },
+    { id: "ms", title: "서버 처리 시간", kind: "line", val: avg, bad: (r) => r.e5 > 0, tip: (r) => `평균 ${Math.round(avg(r))} ms · 최대 ${r.ms_max} ms`, total: (rs) => { const n = rs.reduce((a, r) => a + r.ms_cnt, 0); return n ? Math.round(rs.reduce((a, r) => a + r.ms_sum, 0) / n) + " ms" : "-"; } },
+    { id: "db", title: "DB 응답 시간", kind: "line", val: (r) => (r.db_n - r.db_f > 0 ? r.db_avg : null), bad: (r) => r.db_f > 0, tip: (r) => `평균 ${Math.round(r.db_avg)} ms` + (r.db_f ? ` · 실패 ${r.db_f}회` : ""), total: (rs) => { const n = rs.reduce((a, r) => a + r.db_n - r.db_f, 0); return n ? Math.round(rs.reduce((a, r) => a + (r.db_avg || 0) * (r.db_n - r.db_f), 0) / n) + " ms" : "-"; } },
+    { id: "site", title: "예매 페이지 응답 시간", kind: "line", optional: true, val: (r) => (r.site_n - r.site_f > 0 ? r.site_avg : null), bad: (r) => r.site_f > 0, tip: (r) => `평균 ${Math.round(r.site_avg)} ms` + (r.site_f ? ` · 실패 ${r.site_f}회` : ""), total: (rs) => { const n = rs.reduce((a, r) => a + r.site_n - r.site_f, 0); return n ? Math.round(rs.reduce((a, r) => a + (r.site_avg || 0) * (r.site_n - r.site_f), 0) / n) + " ms" : "-"; } },
+  ];
+  function plot(c, b, w) {
     const h = 150, L = 34, R = 6, T = 8, B = 20, n = b.length, slot = (w - L - R) / n, bw = Math.max(2, slot * 0.7);
-    const max = niceN(Math.max(0, ...b.map((o) => o.req)) * 1.1), Y = (v) => T + (1 - v / max) * (h - T - B), base = Y(0);
-    const lab = (o) => (range === "d" ? md(o.t) + " " + pad(new Date(o.t).getHours()) + "시" : md(o.t));
+    const pts = b.map((x, i) => { const v = x.r ? c.val(x.r) : null; return { i, t: x.t, r: x.r, v: v === undefined || v === null || Number.isNaN(v) ? null : v }; });
+    const max = nice(c.kind === "line" ? MSL : CNT, Math.max(0, ...pts.map((p) => p.v || 0)) * 1.15);
+    const X = (i) => L + slot * (i + 0.5), Y = (v) => T + (1 - v / max) * (h - T - B), base = Y(0), d = anim ? " draw" : "", fd = anim ? " fade" : "";
     let g = [0, max / 2, max].map((v) => `<line class="gl" x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("");
-    for (let i = 0; i <= 4; i++) {
-      const k = Math.min(n - 1, Math.round(((n - 1) * i) / 4)), x = L + slot * (k + 0.5);
-      g += `<text x="${i === 0 ? L : i === 4 ? w - R : x}" y="${h - 4}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${range === "d" ? pad(new Date(b[k].t).getHours()) + "시" : md(b[k].t)}</text>`;
+    for (let i = 0; i <= 4; i++) { const k = Math.min(n - 1, Math.round(((n - 1) * i) / 4)); g += `<text x="${i === 0 ? L : i === 4 ? w - R : X(k)}" y="${h - 4}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${hm(b[k].t)}</text>`; }
+    let body = "";
+    if (c.kind === "bar") {
+      body = pts.map((p) => (p.v > 0 ? `<rect class="bar${c.bad && c.bad(p.r) ? " e" : ""}${anim ? " grow" : ""}" style="animation-delay:${p.i * 12}ms" x="${(X(p.i) - bw / 2).toFixed(1)}" y="${Y(p.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - Y(p.v)).toFixed(1)}"/>` : "")).join("");
+    } else {
+      g += pts.filter((p) => p.r && c.bad && c.bad(p.r)).map((p) => `<line class="inc" x1="${X(p.i)}" x2="${X(p.i)}" y1="${T}" y2="${h - B}"/>`).join("");
+      const segs = []; let cur = [];
+      for (const p of pts) { if (p.v === null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(p); } if (cur.length) segs.push(cur);
+      let line = "", area = "", dots = "";
+      for (const s of segs) {
+        if (s.length === 1) { dots += `<circle class="pt" cx="${X(s[0].i)}" cy="${Y(s[0].v)}" r="2.5"/>`; continue; }
+        const p = s.map((q, i) => (i ? "L" : "M") + X(q.i).toFixed(1) + " " + Y(q.v).toFixed(1)).join("");
+        line += p; area += p + `L${X(s[s.length - 1].i).toFixed(1)} ${base}L${X(s[0].i).toFixed(1)} ${base}Z`;
+      }
+      body = `<path class="ar${fd}" d="${area}"/><path class="ln${d}" pathLength="1" d="${line}"/>${dots}`;
     }
-    const bars = b.map((o, i) => o.req ? `<rect class="bar${o.e5 ? " e" : ""}${anim ? " grow" : ""}" style="animation-delay:${i * 12}ms" x="${(L + slot * i + (slot - bw) / 2).toFixed(1)}" y="${Y(o.req).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base - Y(o.req)).toFixed(1)}"/>` : "").join("");
-    plots.req = { w, pts: b.map((o, i) => ({ x: L + slot * (i + 0.5), y: Y(o.req), tip: lab(o) + " · 요청 " + o.req + "건" + (o.e5 ? ` · 서버 오류 ${o.e5}건` : "") + (o.e4 ? ` · 거부 ${o.e4}건` : "") })) };
-    const none = b.every((o) => !o.req);
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="요청 수 그래프">${g}${bars}
-      <line class="cl" y1="${T}" y2="${h - B}" hidden/><circle class="cd" r="3.5" hidden/></svg>`
-      + (none ? `<div class="svEmpty">아직 기록된 요청이 없습니다</div>` : "") + `<div class="svTip" hidden></div>`;
+    const hover = pts.filter((p) => p.v !== null && (c.kind === "line" || p.v > 0));
+    plots[c.id] = { w, pts: hover.map((p) => ({ x: X(p.i), y: Y(p.v), tip: when(p.t) + " · " + c.tip(p.r) })) };
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${c.title} 그래프">${g}${body}<line class="cl" y1="${T}" y2="${h - B}" hidden/><circle class="cd" r="3.5" hidden/></svg>`
+      + (hover.length ? "" : `<div class="svEmpty">아직 기록이 없습니다</div>`) + `<div class="svTip" hidden></div>`;
   }
-  function drawStats() {
-    const box = $("#svStats"), rq = $("#svReq");
-    if (!stats) { box.innerHTML = `<div class="svMsg">${esc(statsMsg)}</div>`; rq.innerHTML = ""; return; }
-    const b = reqBuckets(), sum = (k) => b.reduce((a, o) => a + o[k], 0), T = stats.totals, A = stats.active;
-    const cnt = sum("ms_cnt"), avg = cnt ? Math.round(sum("ms_sum") / cnt) : null, mx = Math.max(0, ...b.map((o) => o.ms_max));
-    const cell = (k, v, bad) => `<div><small>${k}</small><b${bad ? ' class="bad"' : ""}>${v}</b></div>`, num = (v) => Number(v).toLocaleString();
-    box.innerHTML = cell("접속자 (5분)", A.m5 + "명") + cell("접속자 (30분)", A.m30 + "명") + cell("등록 학생", num(T.students) + "명") + cell("예매 인원 / 정원", num(T.reservations) + " / " + num(T.capacity))
-      + cell("요청 수", num(sum("req")) + "건") + cell("서버 오류 (5xx)", sum("e5") + "건", sum("e5") > 0) + cell("요청 거부 (4xx)", sum("e4") + "건")
-      + cell("서버 처리 시간 (평균 / 최대)", avg === null ? "-" : avg + " / " + mx + " ms")
-      + cell("로그인 성공", num(sum("login_ok"))) + cell("로그인 실패", num(sum("login_fail"))) + cell("예매", num(sum("reserve"))) + cell("예매 취소", num(sum("cancel")));
-    rq.innerHTML = `<div class="svChart" data-id="req"><div class="svChartHead"><b>요청 수 <span class="mut" style="font-weight:400;font-size:.78rem">${range === "d" ? "1시간 단위" : "하루 단위"}</span></b><span>${num(sum("req"))}건</span></div><div class="svPlot"></div></div>`;
-    const pl = rq.querySelector(".svPlot");
-    pl.innerHTML = reqPlot(b, Math.max(280, Math.floor(pl.clientWidth || rq.clientWidth)), statsAnim);
-    statsAnim = false;
+  function charts(b) {
+    const box = $("#svCharts");
+    if (!data) { box.innerHTML = ""; return; }
+    const list = CH.filter((c) => !c.optional || b.some((x) => x.r && x.r.site_n)), rs = b.map((x) => x.r).filter(Boolean);
+    if ([...box.children].map((e) => e.dataset.id).join() !== list.map((c) => c.id).join())
+      box.innerHTML = list.map((c) => `<div class="svChart" data-id="${c.id}"><div class="svChartHead"><b>${c.title}</b><span></span></div><div class="svPlot"></div></div>`).join("");
+    box.querySelectorAll(".svChart").forEach((e) => {
+      const c = CH.find((x) => x.id === e.dataset.id), p = e.querySelector(".svPlot");
+      e.querySelector(".svChartHead span").textContent = c.total(rs);
+      p.innerHTML = plot(c, b, Math.max(280, Math.floor(p.clientWidth || box.clientWidth)));
+    });
+    anim = false;
   }
   function errs() {
-    $("#svErr").innerHTML = db.e.length ? db.e.slice(0, 10).map(([t, n, w]) => {
-      const d = new Date(t);
-      return `<li><i class="dot"></i><span class="tm">${d.getMonth() + 1}/${d.getDate()} ${hm(t, true)}</span><b>${esc(n)}</b><span class="why">${esc(w)}</span></li>`;
-    }).join("") : `<li class="mut">최근 오류가 없습니다.</li>`;
+    const list = data ? data.errors : [];
+    $("#svErr").innerHTML = list.length ? list.map((e) => { const d = new Date(e.t); return `<li><i class="dot"></i><span class="tm">${d.getMonth() + 1}/${d.getDate()} ${hm(e.t, true)}</span><b>${esc(e.src)}</b><span class="why">${esc(e.msg)}</span></li>`; }).join("") : `<li class="mut">${data ? "최근 오류가 없습니다." : ""}</li>`;
   }
-  function draw() { const list = active(); banner(list); now(list); rows(list); drawStats(); charts(list); errs(); }
+  function draw() { const b = buckets(); banner(b); services(b); stats(b); charts(b); errs(); }
 
   // ----- 그래프 위에 손가락/마우스를 올리면 값 표시 -----
   const hide = () => document.querySelectorAll("#tabStatus .cl, #tabStatus .cd, #tabStatus .svTip").forEach((e) => (e.hidden = true));
@@ -851,34 +790,27 @@ const Mon = (() => {
     if (Math.abs(p.x - x) > 48) return;
     const cl = pl.querySelector(".cl"), cd = pl.querySelector(".cd"), tip = pl.querySelector(".svTip");
     cl.setAttribute("x1", p.x); cl.setAttribute("x2", p.x); cd.setAttribute("cx", p.x); cd.setAttribute("cy", p.y);
-    tip.textContent = p.tip;
-    tip.style.left = Math.min(Math.max(p.x, 60), P.w - 60) + "px"; tip.style.top = p.y - 8 + "px";
+    tip.textContent = p.tip; tip.style.left = Math.min(Math.max(p.x, 60), P.w - 60) + "px"; tip.style.top = p.y - 8 + "px";
     cl.hidden = cd.hidden = tip.hidden = false;
   }
-  for (const q of ["#svCharts", "#svReq"]) { $(q).addEventListener("pointermove", hover); $(q).addEventListener("pointerleave", hide); }
+  $("#svCharts").addEventListener("pointermove", hover);
+  $("#svCharts").addEventListener("pointerleave", hide);
 
   // ----- 조작 -----
   $("#svRange").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    range = b.dataset.r; drawNext = true;
+    range = Number(b.dataset.r); data = null; msg = "불러오는 중..."; anim = true;
     $("#svRange").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
-    statsAnim = true; charts(active()); drawStats();
+    draw(); refresh();
   };
-  $("#svCheck").onclick = (e) => act(e.currentTarget, "확인 중...", () => tick(true));
-  $("#svClear").onclick = () => {
-    if (!confirm("측정 기록과 오류 기록을 모두 지울까요?")) return;
-    db = { s: {}, e: [] }; save(); drawNext = true; draw(); tick(true);
-  };
-  addEventListener("online", () => timer && tick(true));
-  addEventListener("offline", () => visible() && now(active()));
-  addEventListener("resize", () => { clearTimeout(Mon.rt); Mon.rt = setTimeout(() => visible() && (charts(active()), drawStats()), 150); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) { tick(); if (visible()) draw(); } });
+  $("#svCheck").onclick = (e) => act(e.currentTarget, "불러오는 중...", () => { anim = true; return refresh(); });
+  addEventListener("resize", () => { clearTimeout(Mon.rt); Mon.rt = setTimeout(() => tabOn() && data && charts(buckets()), 150); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && tabOn() && Date.now() - updated > 10000) refresh(); });
+  setInterval(() => { if (tabOn() && !document.hidden && Date.now() - updated >= EVERY[range]) refresh(); }, 5000);
 
   return {
-    err,
-    start() { if (!timer) { timer = setInterval(() => tick(true), 60000); tick(); } },
-    stop() { clearInterval(timer); timer = null; },
-    open() { this.start(); drawNext = true; statsAnim = true; draw(); loadStats().then(() => visible() && drawStats()); tick(); },
+    stop() { data = null; msg = "불러오는 중..."; updated = 0; },
+    open() { anim = true; draw(); refresh(); },
   };
 })();
 
