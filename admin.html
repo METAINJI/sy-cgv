@@ -21,8 +21,11 @@ a{color:var(--mut);font-size:.88rem;white-space:nowrap}
 a:hover{color:var(--ink)}
 
 /* 상단 */
-.top{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:68px}
 h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
+.logo{display:flex;align-items:center}
+.logo img{display:block;height:44px;width:auto;max-width:100%}
+@media (max-width:520px){.logo img{height:38px}}
 .sub{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .cur{padding:12px 2px;margin-bottom:-1px;border-bottom:2px solid var(--ink);font-size:.95rem;font-weight:700}
 .tabs{display:flex;gap:20px}
@@ -132,7 +135,7 @@ button.grip:disabled{cursor:default;opacity:.4}
 </head>
 <body>
 <header class="top">
-  <h1>관리자 대시보드</h1>
+  <h1 class="logo"><img src="logo.svg" alt="관리자 대시보드" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
   <div class="theme">
         <button class="txt" id="themeBtn" type="button" aria-label="화면 모드" title="화면 모드" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <div class="themeMenu" id="themeMenu" role="group" aria-label="화면 모드" hidden>
