@@ -19,10 +19,11 @@ button,input{touch-action:manipulation}
 .mut{color:var(--mut)}
 
 /* 상단 */
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:56px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:68px}
 h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .logo{display:flex;align-items:center}
-.logo img{display:block;height:28px;width:auto;max-width:100%}
+.logo img{display:block;height:44px;width:auto;max-width:100%}
+@media (max-width:520px){.logo img{height:38px}}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-size:.9rem}
 .txt{min-height:44px;padding:0 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:.88rem;white-space:nowrap;cursor:pointer}
 .txt{transition:color .2s}
