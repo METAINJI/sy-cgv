@@ -21,6 +21,8 @@ button,input{touch-action:manipulation}
 /* 상단 */
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:56px}
 h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.logo{display:flex;align-items:center}
+.logo img{display:block;height:28px;width:auto;max-width:100%}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-size:.9rem}
 .txt{min-height:44px;padding:0 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:.88rem;white-space:nowrap;cursor:pointer}
 .txt{transition:color .2s}
@@ -99,7 +101,8 @@ html.noscroll{overflow:hidden}
 .slide{flex:0 0 var(--w);scroll-snap-align:center;text-align:center}
 .poster{position:relative;display:block;width:100%;min-height:0;aspect-ratio:2/3;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--ph);cursor:pointer;opacity:.5;transform:scale(.84);transform-origin:50% 100%;transition:transform .25s,opacity .25s}
 .poster::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.5))}
-.on .poster{opacity:1;transform:none;cursor:default}
+.on .poster{opacity:1;transform:none}
+.on .poster.off{cursor:default}
 .poster img,.gp img{display:block;width:100%;height:100%;object-fit:cover}
 .gp img,.th img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 .ph{display:flex;align-items:center;justify-content:center;height:100%;padding:16px;color:#e7e8ea;font-weight:700;font-size:1.1rem;text-align:center;word-break:keep-all}
@@ -142,7 +145,9 @@ html.noscroll{overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:32px 24px;margin:8px 0 0;padding:0;list-style:none}
 .card{display:flex;flex-direction:column;min-width:0;text-align:left}
 .card .line{justify-content:flex-start}
-.gp{position:relative;aspect-ratio:2/3;overflow:hidden;background:var(--ph)}
+.gp{position:relative;display:block;width:100%;aspect-ratio:2/3;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--ph);cursor:pointer}
+.gp.off,.thBtn.off{cursor:default}
+.thBtn{display:block;min-height:0;padding:0;border:0;border-radius:0;cursor:pointer}
 .cbtn{margin-top:auto;padding-top:12px}
 .cbtn .pill{width:100%;border:1px solid var(--ink);background:var(--ink);color:var(--bg)}
 .cbtn .pill.bad{border-color:var(--bad);background:none;color:var(--bad)}
@@ -159,7 +164,7 @@ html.noscroll{overflow:hidden}
   #sheetOk:hover:not(:disabled){opacity:.88}
   .arrow:hover:not(:disabled){border-color:var(--ink);background:var(--ink);color:var(--bg)}
   .slide:not(.on) .poster:hover{opacity:.8}
-  .card:hover .gp img,.row:hover .th img{transform:scale(1.05)}
+  .card:hover .gp:not(.off) img,.row:hover .thBtn:not(.off) img{transform:scale(1.05)}
   #themeBtn:hover svg{transform:rotate(180deg)}
 }
 @media (max-width:520px){
@@ -183,7 +188,7 @@ html.noscroll{overflow:hidden}
 <body>
 <main>
   <header class="top">
-    <h1>학기말 영화 상영</h1>
+    <h1 class="logo"><img src="logo.svg" alt="학기말 영화 상영" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
     <div class="topR">
       <div class="who" id="userBar" hidden>
         <strong id="who"></strong>
@@ -299,7 +304,7 @@ const desc = (s) => (s.description ? `<p class="desc">${esc(s.description)}</p>`
 const tagHtml = (s) => (mine === s.id ? `<span class="tag ok">예매 완료</span>` : s.remaining <= 0 ? `<span class="tag">매진</span>` : "");
 function slide(s, i) {
   return `<li class="slide${i === cur ? " on" : ""}" data-i="${i}" style="--i:${Math.min(i, 6)}">
-    <button class="poster" type="button" onclick="go(${i})" aria-label="${esc(s.title)} 선택">
+    <button class="poster${canPick(s) ? "" : " off"}" type="button" onclick="tapPoster(${i}, this)" aria-label="${esc(s.title)} 선택">
       ${poster(s)}<span class="tagbox">${tagHtml(s)}</span><b class="no">${i + 1}</b>
     </button>
     <h2 class="t">${esc(s.title)}</h2>
@@ -307,13 +312,13 @@ function slide(s, i) {
 }
 // 리스트형
 function row(s, i) {
-  return `<li class="row" style="--i:${Math.min(i, 10)}"><div class="rowMain"><div class="th">${poster(s)}</div>
+  return `<li class="row" style="--i:${Math.min(i, 10)}"><div class="rowMain"><button class="th thBtn${canPick(s) ? "" : " off"}" type="button" onclick="pick(${s.id}, this)" aria-label="${esc(s.title)} 예매">${poster(s)}</button>
     <div class="info"><h2>${esc(s.title)}</h2>${meta(s)}${desc(s)}</div></div>${btn(s)}</li>`;
 }
 
 // 그리드형 (넓은 화면)
 function card(s, i) {
-  return `<li class="card on" style="--i:${Math.min(i, 10)}"><div class="gp">${poster(s)}<span class="tagbox">${tagHtml(s)}</span></div>
+  return `<li class="card on" style="--i:${Math.min(i, 10)}"><button class="gp${canPick(s) ? "" : " off"}" type="button" onclick="pick(${s.id}, this)" aria-label="${esc(s.title)} 예매">${poster(s)}<span class="tagbox">${tagHtml(s)}</span></button>
     <h2 class="t">${esc(s.title)}</h2>
     <div class="more">${meta(s)}${desc(s)}</div><div class="cbtn">${btn(s)}</div></li>`;
 }
@@ -382,10 +387,12 @@ function patch() { // 영화 목록이 같으면 화면을 새로 만들지 않�
     const el = els[i];
     if (box) {
       el.querySelector(".tagbox").innerHTML = tagHtml(s);
+      el.querySelector(".poster, .gp").classList.toggle("off", !canPick(s));
       el.querySelector(".more").innerHTML = meta(s) + desc(s);
       if (box.id === "grid") el.querySelector(".cbtn").innerHTML = btn(s);
     } else {
       el.querySelector(".info").innerHTML = `<h2>${esc(s.title)}</h2>${meta(s)}${desc(s)}`;
+      el.querySelector(".thBtn").classList.toggle("off", !canPick(s));
       el.querySelector(".pill").outerHTML = btn(s);
     }
   });
@@ -464,6 +471,9 @@ function closeSheet(force) {
   sheetFrom = null;
 }
 const ask = (id, el) => openSheet(mine !== null ? "change" : "reserve", id, el);
+const canPick = (s) => !!token && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
+function pick(id, el) { const s = items.find((x) => x.id === id); if (s && canPick(s)) ask(id, el); }
+function tapPoster(i, el) { if (i !== cur) return go(i); pick(items[i].id, el); } // 캐러셀: 옆 영화는 가운데로, 가운데 영화는 예매 창
 const askCancel = (el) => openSheet("cancel", mine, el);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
