@@ -791,6 +791,9 @@ const Mon = (() => {
   function switchUI() {
     const el = $("#svSw");
     if (!data) { el.innerHTML = ""; return; }
+    if (data.readonly || data.forced) { // 환경 변수로 고정: 사이트에서 바꿀 수 없음
+      el.innerHTML = `<p><i class="svDot ${data.enabled ? "ok" : "idle"}"></i><b>${data.readonly ? "DB 읽기 전용" : data.enabled ? "기록 중" : "기록 꺼짐"}</b><span class="mut">${data.readonly ? "DB_READONLY=1 · 기록과 모든 변경이 막혀 있어요" : "STATS_MODE 변수로 고정됨"}</span></p>`; return;
+    }
     const u = data.until, opt = (h, t) => `<button class="txt" type="button" data-h="${h}">${t}</button>`;
     el.innerHTML = data.enabled
       ? `<p><i class="svDot ok"></i><b>기록 중</b><span class="mut">${u === -1 ? "계속 켜져 있음" : hm(u) + "에 자동 종료"}</span></p><div class="opts">${u === -1 ? "" : opt(-1, "계속 켜기")}${opt(0, "끄기")}</div>`
