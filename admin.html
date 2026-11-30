@@ -216,6 +216,11 @@ button.grip:disabled{cursor:default;opacity:.4}
 .order{animation:rise .3s cubic-bezier(.2,.7,.2,1) backwards}
 .themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* DB 읽기 전용: 잠긴 버튼은 사선 무늬 + 흐린 글자 + 금지 커서 */
+.roBar{margin:16px 0 0;padding:12px 16px;border:1px dashed var(--mut);font-size:.88rem;font-weight:500}
+html.ro button[data-ro]{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);box-shadow:none;color:var(--mut);cursor:not-allowed;opacity:.6}
+html.ro input[data-ro],html.ro textarea[data-ro]{color:var(--mut);-webkit-text-fill-color:var(--mut);opacity:1;cursor:not-allowed}
+html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 </style>
 </head>
 <body>
@@ -253,6 +258,7 @@ button.grip:disabled{cursor:default;opacity:.4}
   <p id="msg" role="status"></p>
 
   <div id="panel" hidden>
+  <p class="roBar" id="roBar" role="status" hidden>DB 읽기 전용 모드입니다. 보기만 할 수 있고 등록·수정·삭제·순서 변경은 할 수 없습니다.</p>
   <section id="tabMovies">
     <h2 id="formTitle">영화 등록</h2>
     <form class="spec" id="f">
@@ -325,6 +331,15 @@ const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "descript
 let pw = sessionStorage.getItem("adminPw") || "", data = [], editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
+// DB 읽기 전용: 변경 버튼과 입력칸을 모두 잠금 (서버도 막지만 화면에서도 누를 수 없게)
+let ro = false;
+const WSEL = "#f input,#f textarea,#f button,#sf input,#sf button,#stImport,#orderSave,#orderUndo,.item .btns button,.item .grip";
+function lock() {
+  document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
+  document.querySelectorAll(WSEL).forEach((e) => { if (ro) { e.disabled = true; e.dataset.ro = "1"; } else if (e.dataset.ro) { e.disabled = false; delete e.dataset.ro; } });
+}
+function setRo(v) { ro = !!v; lock(); }
+
 // 처리 중 모든 버튼 잠금 (중복 클릭 방지)
 let busy = false;
 async function act(btn, label, fn) {
@@ -334,7 +349,7 @@ async function act(btn, label, fn) {
   all.forEach((b) => (b.disabled = true));
   btn.textContent = label;
   try { await fn(); } catch (e) { say(e.message); }
-  all.forEach((b) => (b.disabled = false));
+  all.forEach((b) => (b.disabled = false)); lock();
   if (btn.textContent === label) btn.textContent = old;
   busy = false;
 }
@@ -344,7 +359,7 @@ async function api(path, opts = {}) {
   try { r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", "X-Admin-Password": pw } }); }
   catch (e) { e.net = true; throw e; }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status });
+  if (!r.ok) { if (d.readonly) setRo(true); throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
   return d;
 }
 function show(on) { $("#panel").hidden = !on; $("#loginForm").hidden = on; $("#tools").hidden = !on; $("#tabs").hidden = !on; $("#curLabel").hidden = on; if (!on) { Mon.stop(); showTab("movies"); } }
@@ -352,7 +367,7 @@ function logout(m = "") { dirty = false; pw = ""; sessionStorage.removeItem("adm
 
 async function load() {
   try {
-    const fresh = (await api("/api/admin/screenings")).screenings;
+    const res = await api("/api/admin/screenings"), fresh = res.screenings; setRo(res.readonly);
     saved = fresh.map((s) => s.id); // 서버에 저장된 순서 (되돌리기용)
     if (dirty) { // 순서를 바꾸는 중이면 화면의 순서를 유지
       const pos = new Map(data.map((s, i) => [s.id, i]));
@@ -378,6 +393,7 @@ function renderRows() {
         <span class="mut">예매 ${s.reserved}/${s.capacity}명</span></div></div>
     <div class="btns"><button onclick="edit(${s.id})">수정</button><button class="bad" onclick="del(${s.id}, this)">삭제</button></div></li>`).join("")
     : `<li class="item"><div class="imain mut">아직 등록된 영화가 없습니다. 위 양식으로 첫 영화를 등록하세요.</div></li>`;
+  lock();
 }
 function imgErr(img) { // 이미지가 안 뜨면 목록에 표시
   const s = document.createElement("span");
@@ -448,7 +464,7 @@ function endDrag(ev) {
 }
 $("#rows").addEventListener("pointerdown", (e) => {
   const g = e.target.closest(".grip");
-  if (!g || busy || drag || e.button > 0) return;
+  if (!g || busy || ro || drag || e.button > 0) return;
   e.preventDefault();
   const li = g.closest("li");
   clearTimeout(li._t); li.style.transition = "none"; // 이전 이동 효과가 남아 끌림이 지연되지 않도록
@@ -461,7 +477,7 @@ $("#rows").addEventListener("pointerdown", (e) => {
 $("#rows").addEventListener("contextmenu", (e) => { if (e.target.closest(".grip")) e.preventDefault(); }); // 길게 누를 때 메뉴 방지
 $("#rows").addEventListener("keydown", (e) => { // 키보드: 아이콘에 포커스 후 위/아래 방향키
   const g = e.target.closest(".grip");
-  if (!g || busy || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  if (!g || busy || ro || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
   e.preventDefault();
   const li = g.closest("li"), ul = li.parentNode, up = e.key === "ArrowUp", sib = up ? li.previousElementSibling : li.nextElementSibling;
   if (!sib) return;
@@ -551,7 +567,7 @@ $("#tabs").onclick = (e) => {
   if (b.dataset.tab === "status") Mon.open(); else if (b.dataset.tab === "students") loadStudents(); else load(); // 영화 탭은 다시 불러와 예매 인원을 최신으로
 };
 async function loadStudents() {
-  try { students = (await api("/api/admin/students")).students; renderStudents(); } catch (e) { say(e.message); }
+  try { const d = await api("/api/admin/students"); students = d.students; setRo(d.readonly); renderStudents(); } catch (e) { say(e.message); }
 }
 function renderStudents() {
   const q = norm($("#stQ").value).toLowerCase();
@@ -563,6 +579,7 @@ function renderStudents() {
     : `<li class="item"><div class="imain mut">${students.length ? "검색 결과가 없습니다." : "등록된 학생이 없습니다. CSV로 일괄 등록하거나 위 양식으로 추가하세요."}</div></li>`;
   $("#stMore").hidden = list.length <= stLimit;
   $("#stMore").textContent = `더 보기 (${list.length - stLimit}명 남음)`;
+  lock();
 }
 $("#stQ").oninput = () => { stLimit = 100; renderStudents(); };
 $("#stMore").onclick = () => { stLimit += 100; renderStudents(); };
@@ -799,7 +816,7 @@ const Mon = (() => {
       ? `<p><i class="svDot ok"></i><b>기록 중</b><span class="mut">${u === -1 ? "계속 켜져 있음" : hm(u) + "에 자동 종료"}</span></p><div class="opts">${u === -1 ? "" : opt(-1, "계속 켜기")}${opt(0, "끄기")}</div>`
       : `<p><i class="svDot idle"></i><b>기록 꺼짐</b><span class="mut">켜 둔 동안만 기록해요</span></p><div class="opts"><span>켜기</span>${opt(1, "1시간")}${opt(6, "6시간")}${opt(24, "24시간")}${opt(-1, "계속")}</div>`;
   }
-  function draw() { const b = buckets(); banner(b); switchUI(); services(b); stats(b); charts(b); errs(); }
+  function draw() { if (data) setRo(data.readonly); const b = buckets(); banner(b); switchUI(); services(b); stats(b); charts(b); errs(); }
 
   // ----- 그래프 위에 손가락/마우스를 올리면 값 표시 -----
   const hide = () => document.querySelectorAll("#tabStatus .cl, #tabStatus .cd, #tabStatus .svTip").forEach((e) => (e.hidden = true));
