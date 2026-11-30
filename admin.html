@@ -142,6 +142,13 @@ button.grip:disabled{cursor:default;opacity:.4}
 .svNow b{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
 .svCap{margin:4px 0 12px;font-size:.8rem}
 .svH2{margin-top:40px}
+.svSw{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin-top:12px;padding:2px 0;border-bottom:1px solid var(--line)}
+.svSw:empty{display:none}
+.svSw p{display:flex;align-items:center;gap:8px;margin:0;padding:10px 0;font-size:.88rem}
+.svSw p b{white-space:nowrap}
+.svSw p .svDot{flex:none}
+.svSw .opts{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.84rem}
+.svSw .opts button{min-height:44px;padding:0 10px}
 .svGrid{gap:0;margin-top:12px;border-bottom:0}
 .svGrid>div{padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
 .svGrid>.svMsg{grid-column:1/-1;color:var(--mut);font-size:.88rem}
@@ -289,6 +296,7 @@ button.grip:disabled{cursor:default;opacity:.4}
   </section>
   <section id="tabStatus" hidden>
     <div class="svBanner idle" id="svBanner"><strong>확인 중</strong><span></span></div>
+    <div class="svSw" id="svSw"></div>
     <div class="svHead">
       <h2>서버 상태</h2>
       <div class="rg" id="svRange">
@@ -652,6 +660,8 @@ const Mon = (() => {
   const nice = (list, m) => list.find((x) => x >= m) || Math.ceil(m / list[list.length - 1]) * list[list.length - 1];
   const avg = (r) => (r && r.ms_cnt ? r.ms_sum / r.ms_cnt : null);
   const LABEL = { ok: "정상", warn: "느림", err: "오류", idle: "확인 중" };
+  const EMPTY = { e5: 0, ms_sum: 0, ms_cnt: 0, db_n: 0, db_f: 0, db_avg: null, site_n: 0, site_f: 0, site_avg: null };
+  const cur = () => (data.enabled ? data.recent : EMPTY); // 기록이 꺼져 있으면 최근 5분 기록이 없으니 지금 DB 응답 시간으로만 판단
 
   // ----- 불러오기 -----
   async function refresh() {
@@ -686,12 +696,12 @@ const Mon = (() => {
     { id: "site", name: "예매 페이지", note: "1분마다 점검", optional: true, st: (r) => (!r || !r.site_n ? "n" : lvl(r.site_f, r.site_n, 0.2, r.site_avg > 1500)), val: (r) => r && r.site_avg },
   ];
   function nowState(id) { // 최근 5분 기록으로 지금 상태 판단: 실패가 일부면 느림, 많으면 오류
-    const c = data.recent, pick = (f, n, ratio, slow) => ["ok", "warn", "err"][Math.max(fails(f, n, ratio), slow ? 1 : 0)];
+    const c = cur(), pick = (f, n, ratio, slow) => ["ok", "warn", "err"][Math.max(fails(f, n, ratio), slow ? 1 : 0)];
     if (id === "api") return pick(c.e5, c.ms_cnt + 0, 0.05, c.ms_cnt && c.ms_sum / c.ms_cnt > SLOW);
     if (id === "db") return c.db_n ? pick(c.db_f, c.db_n, 0.4, c.db_avg > 800) : data.db_ms > 1500 ? "warn" : "ok";
     return c.site_n ? pick(c.site_f, c.site_n, 0.4, c.site_avg > 1500) : "ok";
   }
-  const nowMs = (id) => { const c = data.recent, v = id === "api" ? (c.ms_cnt ? c.ms_sum / c.ms_cnt : null) : id === "db" ? (c.db_n ? c.db_avg : data.db_ms) : c.site_avg; return v === null || v === undefined ? "" : "~" + Math.round(v) + "ms"; };
+  const nowMs = (id) => { const c = cur(), v = id === "api" ? (c.ms_cnt ? c.ms_sum / c.ms_cnt : null) : id === "db" ? (c.db_n ? c.db_avg : data.db_ms) : c.site_avg; return v === null || v === undefined ? "" : "~" + Math.round(v) + "ms"; };
   const shown = (b) => SV.filter((s) => !s.optional || b.some((x) => x.r && x.r.site_n));
 
   // ----- 그리기 -----
@@ -701,10 +711,10 @@ const Mon = (() => {
     const st = shown(b).map((s) => [s, nowState(s.id)]), c = st.some((x) => x[1] === "err") ? "err" : st.some((x) => x[1] === "warn") ? "warn" : "ok";
     const bad = st.filter((x) => x[1] !== "ok").map((x) => x[0].name).join(", ");
     el.className = "svBanner " + c;
-    el.innerHTML = `<strong>${LABEL[c]}</strong><span>${bad ? esc(bad) + " · " : ""}업데이트 ${hm(updated, true)}</span>`;
+    el.innerHTML = `<strong>${LABEL[c]}</strong><span>${bad ? esc(bad) + " · " : ""}${data.enabled ? "" : "기록 꺼짐 · "}업데이트 ${hm(updated, true)}</span>`;
   }
   function services(b) {
-    $("#svCap").textContent = data ? `최근 ${INFO[range][0]} · ${INFO[range][1]} 단위 · 서버가 1분마다 직접 기록한 값입니다` : "";
+    $("#svCap").textContent = data ? `최근 ${INFO[range][0]} · ${INFO[range][1]} 단위 · ` + (data.enabled ? "서버가 1분마다 직접 기록한 값입니다" : "기록이 꺼져 있어 새 기록은 쌓이지 않습니다 (이전에 기록된 값만 표시)") : "";
     $("#svSvc").innerHTML = !data ? "" : shown(b).map((s) => {
       const sts = b.map((x) => s.st(x.r)), real = sts.filter((x) => x !== "n"), okn = real.filter((x) => x !== "r").length, c = nowState(s.id);
       const bars = b.map((x, i) => {
@@ -778,7 +788,15 @@ const Mon = (() => {
     const list = data ? data.errors : [];
     $("#svErr").innerHTML = list.length ? list.map((e) => { const d = new Date(e.t); return `<li><i class="dot"></i><span class="tm">${d.getMonth() + 1}/${d.getDate()} ${hm(e.t, true)}</span><b>${esc(e.src)}</b><span class="why">${esc(e.msg)}</span></li>`; }).join("") : `<li class="mut">${data ? "최근 오류가 없습니다." : ""}</li>`;
   }
-  function draw() { const b = buckets(); banner(b); services(b); stats(b); charts(b); errs(); }
+  function switchUI() {
+    const el = $("#svSw");
+    if (!data) { el.innerHTML = ""; return; }
+    const u = data.until, opt = (h, t) => `<button class="txt" type="button" data-h="${h}">${t}</button>`;
+    el.innerHTML = data.enabled
+      ? `<p><i class="svDot ok"></i><b>기록 중</b><span class="mut">${u === -1 ? "계속 켜져 있음" : hm(u) + "에 자동 종료"}</span></p><div class="opts">${u === -1 ? "" : opt(-1, "계속 켜기")}${opt(0, "끄기")}</div>`
+      : `<p><i class="svDot idle"></i><b>기록 꺼짐</b><span class="mut">켜 둔 동안만 기록해요</span></p><div class="opts"><span>켜기</span>${opt(1, "1시간")}${opt(6, "6시간")}${opt(24, "24시간")}${opt(-1, "계속")}</div>`;
+  }
+  function draw() { const b = buckets(); banner(b); switchUI(); services(b); stats(b); charts(b); errs(); }
 
   // ----- 그래프 위에 손가락/마우스를 올리면 값 표시 -----
   const hide = () => document.querySelectorAll("#tabStatus .cl, #tabStatus .cd, #tabStatus .svTip").forEach((e) => (e.hidden = true));
@@ -802,6 +820,10 @@ const Mon = (() => {
     range = Number(b.dataset.r); data = null; msg = "불러오는 중..."; anim = true;
     $("#svRange").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
     draw(); refresh();
+  };
+  $("#svSw").onclick = (e) => {
+    const b = e.target.closest("button[data-h]"); if (!b) return;
+    act(b, "적용 중...", async () => { await api("/api/admin/stats/switch", { method: "POST", body: JSON.stringify({ hours: Number(b.dataset.h) }) }); anim = true; await refresh(); });
   };
   $("#svCheck").onclick = (e) => act(e.currentTarget, "불러오는 중...", () => { anim = true; return refresh(); });
   addEventListener("resize", () => { clearTimeout(Mon.rt); Mon.rt = setTimeout(() => tabOn() && data && charts(buckets()), 150); });
