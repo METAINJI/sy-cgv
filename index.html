@@ -184,6 +184,10 @@ html.noscroll{overflow:hidden}
 .gate>:nth-child(4){animation-delay:.18s}
 .themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* DB 읽기 전용: 잠긴 버튼은 사선 무늬 + 흐린 글자 + 금지 커서 */
+.roBar{margin:16px 0 0;padding:12px 16px;border:1px dashed var(--mut);font-size:.88rem;font-weight:500;text-align:center}
+.pill.ro:disabled,.cbtn .pill.ro:disabled{border-color:var(--mut);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);color:var(--mut);cursor:not-allowed}
+html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -225,6 +229,7 @@ html.noscroll{overflow:hidden}
 
     <p class="lead mut">보고 싶은 영화를 한 편 선택해 예매하세요. 예매 후에도 다른 영화로 바꿀 수 있습니다.</p>
 
+    <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소는 할 수 없습니다.</p>
     <p class="msg" id="msg" role="status"></p>
     <div id="view"><p class="empty mut">불러오는 중...</p></div>
   </div>
@@ -256,7 +261,7 @@ localStorage.setItem("testUser", testUser);
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let token = TEST_MODE ? "test" : localStorage.getItem("token");
-let items = [], mine = null, cur = 0, first = true, sig = "", shown = "";
+let items = [], mine = null, cur = 0, first = true, sig = "", shown = "", ro = false; // ro: DB 읽기 전용 (예매·변경·취소 잠금)
 let view = localStorage.getItem("view") === "list" ? "list" : "card";
 const pc = matchMedia("(min-width:720px)"), lay = () => (view === "list" ? "list" : pc.matches ? "grid" : "card"); // 화면 배치
 const smooth = () => (matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth");
@@ -267,7 +272,7 @@ async function api(path, opts = {}) {
   const r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(TEST_MODE ? { "X-Test-User": testUser } : {}) } });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && token && path !== "/api/login") logout("로그인이 만료되었습니다. 다시 로그인해 주세요.");
-  if (!r.ok) throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status });
+  if (!r.ok) { if (d.readonly) ro = true; throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
   return d;
 }
 const say = (t) => (($("#sheetWrap").classList.contains("open") ? $("#sheetMsg") : token ? $("#msg") : $("#gateMsg")).textContent = t); // 확인창이 열려 있으면 그 안에, 로그인 전이면 로그인 화면에 표시
@@ -296,6 +301,7 @@ function meta(s) {
 function btn(s) {
   const m = mine === s.id, full = s.remaining <= 0 && !m;
   if (!token) return `<button class="pill" disabled>로그인 필요</button>`;
+  if (ro && !full) return `<button class="pill ro" disabled>${m ? "예매 취소" : mine !== null ? "이 영화로 변경" : "예매하기"}</button>`; // 읽기 전용: 누를 수 없음
   if (m) return `<button class="pill bad" onclick="askCancel(this)">예매 취소</button>`;
   return `<button class="pill" ${full ? "disabled" : ""} onclick="ask(${s.id}, this)">${full ? "매진" : mine !== null ? "이 영화로 변경" : "예매하기"}</button>`;
 }
@@ -369,7 +375,7 @@ function mark() {
 }
 
 // 하단 고정 예매 바 (가운데 영화 기준)
-const dockState = (s) => (!token ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
+const dockState = (s) => (!token || ro ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
 function dock(force) {
   const el = $("#dock"), s = lay() === "card" ? items[cur] : null;
   el.hidden = !s;
@@ -399,7 +405,8 @@ function patch() { // 영화 목록이 같으면 화면을 새로 만들지 않�
   });
 }
 function draw() {
-  const s = JSON.stringify([items, mine, lay(), !!token]);
+  document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
+  const s = JSON.stringify([items, mine, lay(), !!token, ro]);
   if (s === sig) return;
   sig = s;
   if (items.length && shown === key() && $("#track, #grid, .rows")) patch(); else render();
@@ -407,7 +414,7 @@ function draw() {
 }
 async function load() {
   const d = await api("/api/screenings");
-  items = d.screenings; mine = d.mine;
+  items = d.screenings; mine = d.mine; ro = !!d.readonly;
   if (first) { first = false; cur = Math.max(items.findIndex((s) => s.id === mine), 0); } // 처음엔 내 예매 영화를 가운데로
   draw();
 }
@@ -433,7 +440,7 @@ const bump = (id, n) => { const t = items.find((x) => x.id === id); if (t) t.rem
 let sheetFrom = null;
 function openSheet(type, id, from) {
   const s = items.find((x) => x.id === id), prev = items.find((x) => x.id === mine);
-  if (!s || busy) return;
+  if (!s || busy || ro) return;
   const C = {
     reserve: ["이 영화를 예매할까요?", "예매하기", "예매 중...", "예매가 완료되었습니다."],
     change: [`'${prev ? prev.title : ""}' 예매가 이 영화로 변경됩니다.`, "이 영화로 변경", "변경 중...", "예매를 변경했습니다."],
@@ -472,7 +479,7 @@ function closeSheet(force) {
   sheetFrom = null;
 }
 const ask = (id, el) => openSheet(mine !== null ? "change" : "reserve", id, el);
-const canPick = (s) => !!token && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
+const canPick = (s) => !!token && !ro && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
 function pick(id, el) { const s = items.find((x) => x.id === id); if (s && canPick(s)) ask(id, el); }
 function tapPoster(i, el) { if (i !== cur) return go(i); pick(items[i].id, el); } // 캐러셀: 옆 영화는 가운데로, 가운데 영화는 예매 창
 const askCancel = (el) => openSheet("cancel", mine, el);
