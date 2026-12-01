@@ -184,6 +184,37 @@ html.noscroll{overflow:hidden}
 .gate>:nth-child(4){animation-delay:.18s}
 .themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 내 예매: 포스터 + 큰 글자 정보 (모바일은 포스터 아래, PC는 포스터 오른쪽) */
+.tabs{display:flex;gap:20px}
+.tab{min-height:0;padding:12px 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mut);font:inherit;font-size:.95rem;cursor:pointer;transition:color .2s,border-color .2s}
+.tab[aria-selected="true"]{border-bottom-color:var(--ink);color:var(--ink);font-weight:700}
+.tab.has::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--ok);vertical-align:middle}
+@media (hover:hover){.tab:hover:not([aria-selected="true"]){color:var(--ink)}}
+.ticket{display:flex;flex-direction:column;align-items:center;gap:28px;margin-top:32px;text-align:center}
+.tkPoster{flex:none;width:var(--w);aspect-ratio:2/3;overflow:hidden;background:var(--ph)}
+.tkPoster img{display:block;width:100%;height:100%;object-fit:cover}
+.tkInfo{width:100%;min-width:0}
+.tkState{margin:0 0 8px;font-size:.88rem}
+.tkList{margin:0;border-top:1px solid var(--line)}
+.tkList>div{padding:14px 0;border-bottom:1px solid var(--line)}
+.tkList dt{color:var(--mut);font-size:.8rem}
+.tkList dd{margin:2px 0 0;font-size:1.4rem;font-weight:700;line-height:1.4}
+.tkList .tkRoom{font-size:clamp(2rem,9vw,3rem);line-height:1.2}
+.tkList .tkTitle{font-size:clamp(1.5rem,6vw,2.2rem);line-height:1.3}
+.tkList .tkDesc{color:var(--mut);font-size:.95rem;font-weight:400}
+.tkBtn{max-width:360px;margin:20px auto 0}
+.tkHint{margin:12px 0 0;font-size:.82rem}
+.mineEmpty{padding:48px 0;text-align:center}
+.mineEmpty p{margin:0}
+.mineGo{max-width:280px;margin:16px auto 0}
+@media (min-width:720px){
+  .ticket{flex-direction:row;gap:48px;margin-top:40px;text-align:left}
+  .tkPoster{width:clamp(240px,30vw,320px)}
+  .tkInfo{flex:1}
+  .tkList .tkRoom{font-size:3.4rem}
+  .tkList .tkTitle{font-size:2.4rem}
+  .tkBtn{margin-left:0}
+}
 /* DB 읽기 전용: 잠긴 버튼은 사선 무늬 + 흐린 글자 + 금지 커서 */
 .roBar{margin:16px 0 0;padding:12px 16px;border:1px dashed var(--mut);font-size:.88rem;font-weight:500;text-align:center}
 .pill.ro:disabled,.cbtn .pill.ro:disabled{border-color:var(--mut);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);color:var(--mut);cursor:not-allowed}
@@ -223,15 +254,16 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
 
   <div id="app" hidden>
     <nav class="sub">
-      <span class="cur" aria-current="page">상영작</span>
+      <div class="tabs" id="tabs"><button class="tab" id="tabAll" type="button" data-tab="all" aria-selected="true">상영작</button><button class="tab" id="tabMine" type="button" data-tab="mine" aria-selected="false">내 예매</button></div>
       <button class="txt" id="viewBtn" type="button">리스트형</button>
     </nav>
 
-    <p class="lead mut">보고 싶은 영화를 한 편 선택해 예매하세요. 예매 후에도 다른 영화로 바꿀 수 있습니다.</p>
+    <p class="lead mut" id="lead">보고 싶은 영화를 한 편 선택해 예매하세요. 예매 후에도 다른 영화로 바꿀 수 있습니다.</p>
 
     <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소는 할 수 없습니다.</p>
     <p class="msg" id="msg" role="status"></p>
     <div id="view"><p class="empty mut">불러오는 중...</p></div>
+    <div id="mineView" hidden></div>
   </div>
 </main>
 
@@ -262,6 +294,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let token = TEST_MODE ? "test" : localStorage.getItem("token");
 let items = [], mine = null, cur = 0, first = true, sig = "", shown = "", ro = false; // ro: DB 읽기 전용 (예매·변경·취소 잠금)
+let tab = "all"; // all 상영작 / mine 내 예매
 let view = localStorage.getItem("view") === "list" ? "list" : "card";
 const pc = matchMedia("(min-width:720px)"), lay = () => (view === "list" ? "list" : pc.matches ? "grid" : "card"); // 화면 배치
 const smooth = () => (matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth");
@@ -286,7 +319,7 @@ function showUser() {
   $("#logoutBtn").textContent = TEST_MODE ? "다른 테스트 학생으로 전환" : "로그아웃";
   if (TEST_MODE) say("테스트 모드입니다. 로그인 없이 예매를 시험할 수 있습니다.");
 }
-function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; items = []; first = true; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
+function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; items = []; first = true; tab = "all"; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
 
 // 공통 조각
 const poster = (s) => s.poster_url
@@ -377,7 +410,7 @@ function mark() {
 // 하단 고정 예매 바 (가운데 영화 기준)
 const dockState = (s) => (!token || ro ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
 function dock(force) {
-  const el = $("#dock"), s = lay() === "card" ? items[cur] : null;
+  const el = $("#dock"), s = tab === "all" && lay() === "card" ? items[cur] : null;
   el.hidden = !s;
   document.body.classList.toggle("hasDock", !!s);
   if (!s) return;
@@ -404,11 +437,36 @@ function patch() { // 영화 목록이 같으면 화면을 새로 만들지 않�
     }
   });
 }
+// 내 예매 화면 (포스터 + 큰 글자 정보)
+function mineHtml() {
+  if (first) return `<p class="empty mut">불러오는 중...</p>`;
+  const s = items.find((x) => x.id === mine);
+  if (!s) return `<div class="mineEmpty"><p class="mut">아직 예매한 영화가 없습니다.</p><div class="cbtn mineGo"><button class="pill" type="button" onclick="setTab('all')">상영작 보러 가기</button></div></div>`;
+  return `<article class="ticket"><div class="tkPoster">${poster(s)}</div>
+    <div class="tkInfo"><p class="ok tkState">예매 완료</p>
+      <dl class="tkList">
+        <div><dt>상영 반</dt><dd class="tkRoom">${esc(s.room || "반 미정")}</dd></div>
+        <div><dt>영화 제목</dt><dd class="tkTitle">${esc(s.title)}</dd></div>
+        <div><dt>상영 시간</dt><dd>${esc(s.start_at || "시간 미정")}</dd></div>
+        ${s.description ? `<div><dt>소개</dt><dd class="tkDesc">${esc(s.description)}</dd></div>` : ""}
+      </dl>
+      <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 바꾸려면 상영작에서 선택하세요.</p></div></article>`;
+}
+function showTab() {
+  const m = tab === "mine";
+  $("#view").hidden = m; $("#mineView").hidden = !m; $("#lead").hidden = m; $("#viewBtn").hidden = m;
+  $("#tabAll").setAttribute("aria-selected", !m); $("#tabMine").setAttribute("aria-selected", m);
+  $("#tabMine").classList.toggle("has", mine !== null);
+}
+function setTab(t) { if (t === tab) return; tab = t; sig = ""; shown = ""; draw(); } // 돌아올 때 캐러셀을 다시 그려 가운데로 맞춤
+
 function draw() {
   document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
-  const s = JSON.stringify([items, mine, lay(), !!token, ro]);
+  const s = JSON.stringify([items, mine, lay(), !!token, ro, tab]);
   if (s === sig) return;
   sig = s;
+  showTab();
+  if (tab === "mine") { $("#mineView").innerHTML = mineHtml(); dock(true); return; }
   if (items.length && shown === key() && $("#track, #grid, .rows")) patch(); else render();
   dock(true);
 }
@@ -505,6 +563,7 @@ dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 
 applyTheme();
 
 // 이벤트
+$("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); };
 $("#viewBtn").onclick = () => { view = view === "list" ? "card" : "list"; localStorage.setItem("view", view); draw(); };
 $("#loginForm").onsubmit = (e) => {
   e.preventDefault();
