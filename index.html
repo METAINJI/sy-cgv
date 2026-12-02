@@ -7,8 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <script>try{var m=localStorage.getItem("theme");document.documentElement.dataset.theme=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch(e){}</script>
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--ok:#047857;--bad:#b91c1c;--ph:#2a2d34;--w:clamp(168px,56vw,260px);--gap:16px;--m:20px;--dock:56px}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--ok:#34d399;--bad:#f87171;--ph:#1b1d22}
+:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--ok:#047857;--warn:#b45309;--bad:#b91c1c;--ph:#2a2d34;--w:clamp(168px,56vw,260px);--gap:16px;--m:20px;--dock:56px}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--ph:#1b1d22}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{max-width:1000px;margin:0 auto;padding:0 max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
@@ -106,10 +106,13 @@ html.noscroll{overflow:hidden}
 .on .poster.off{cursor:default}
 .poster img,.gp img{display:block;width:100%;height:100%;object-fit:cover}
 .gp img,.th img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.ph{display:flex;align-items:center;justify-content:center;height:100%;padding:16px;color:#e7e8ea;font-weight:700;font-size:1.1rem;text-align:center;word-break:keep-all}
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;padding:16px;color:#9aa0a8;font-weight:500;font-size:.85rem;text-align:center;word-break:keep-all}
+.ph svg{width:34px;height:34px}
 .no{position:absolute;left:14px;bottom:8px;z-index:1;color:#fff;font-size:3.5rem;font-weight:700;font-style:italic;line-height:1}
-.tag{position:absolute;top:10px;left:10px;z-index:1;padding:2px 8px;border-radius:0;background:var(--ink);color:var(--bg);font-size:.72rem;font-weight:500;line-height:1.6}
-.tag.ok{background:var(--ok);color:var(--bg)}
+.tag{position:absolute;top:10px;left:10px;z-index:1;padding:1px 8px;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink);font-size:.72rem;font-weight:500;line-height:1.6}
+.tag.ok{border-color:var(--ok);background:var(--ok);color:var(--bg)}
+.tag.low{border-color:var(--warn);background:var(--warn);color:var(--bg)}
+.tag.out{border-color:var(--mut);background:var(--mut);color:var(--bg)}
 .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:14px 0 0;color:var(--mut);font-size:1.05rem;font-weight:700;line-height:1.4;word-break:keep-all;transition:color .25s}
 .on .t{color:var(--ink)}
 .more{visibility:hidden;margin-top:6px;font-size:.88rem}
@@ -136,7 +139,9 @@ html.noscroll{overflow:hidden}
 .rowMain{display:flex;flex:1;min-width:0;align-items:center;gap:16px;padding:16px 12px 16px 0}
 .th{flex:none;width:56px;aspect-ratio:2/3;overflow:hidden;background:var(--ph)}
 .th img{display:block;width:100%;height:100%;object-fit:cover}
-.th .ph{padding:4px;font-size:.7rem}
+.th .ph{padding:4px}
+.th .ph svg{width:20px;height:20px}
+.th .ph span{display:none}
 .row .info{flex:1;min-width:0;font-size:.88rem}
 .row h2{margin:0;font-size:1rem;font-weight:700}
 .row .line{justify-content:flex-start}
@@ -171,17 +176,7 @@ html.noscroll{overflow:hidden}
 @media (max-width:520px){
   .row .pill{min-width:80px}
 }
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
-@keyframes tagIn{from{opacity:0;transform:scale(.85)}}
-.card,.row{animation:rise .5s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0) * 55ms)}
-.slide{animation:fade .5s ease-out backwards;animation-delay:calc(var(--i,0) * 60ms)}
-.tag{animation:tagIn .25s ease-out}
-.gate>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) backwards}
-.gate>:nth-child(2){animation-delay:.06s}
-.gate>:nth-child(3){animation-delay:.12s}
-.gate>:nth-child(4){animation-delay:.18s}
 .themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 내 예매: 포스터 + 큰 글자 정보 (모바일은 포스터 아래, PC는 포스터 오른쪽) */
@@ -215,6 +210,25 @@ html.noscroll{overflow:hidden}
   .tkList .tkTitle{font-size:2.4rem}
   .tkBtn{margin-left:0}
 }
+/* 예매 안내 · 푸터 · 불러오는 중 */
+.notice{margin:16px 0 0;padding:14px 16px;border:1px solid var(--line);font-size:.88rem}
+.notice h2{margin:0 0 6px;font-size:.9rem;font-weight:700}
+.notice dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}
+.notice dt{color:var(--mut);white-space:nowrap}
+.notice dd{margin:0}
+.foot{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);color:var(--mut);font-size:.8rem}
+.foot p{margin:0}
+.footTitle{color:var(--ink);font-size:.88rem;font-weight:700}
+.footList{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0 0}
+.footList dd{margin:0}
+.footNote{margin-top:12px!important;line-height:1.6}
+.skel{display:flex;justify-content:center;gap:24px;margin-top:32px}
+.skelCard{width:var(--w)}
+.skelCard:nth-child(n+2){display:none}
+.skelPoster{aspect-ratio:2/3;background:var(--hl)}
+.skelLine{height:14px;margin-top:14px;background:var(--hl)}
+.skelLine.s{width:60%}
+@media (min-width:720px){.skelCard:nth-child(n+2){display:block}}
 /* DB 읽기 전용: 잠긴 버튼은 사선 무늬 + 흐린 글자 + 금지 커서 */
 .roBar{margin:16px 0 0;padding:12px 16px;border:1px dashed var(--mut);font-size:.88rem;font-weight:500;text-align:center}
 .pill.ro:disabled,.cbtn .pill.ro:disabled{border-color:var(--mut);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);color:var(--mut);cursor:not-allowed}
@@ -245,8 +259,8 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
     <h2>로그인</h2>
     <p class="lead mut">학번과 이름을 입력하면 예매 화면으로 이동합니다.</p>
     <form class="gform" id="loginForm">
-      <input id="sid" placeholder="학번" inputmode="numeric" autocomplete="username" aria-label="학번" required>
-      <input id="name" placeholder="이름" autocomplete="off" aria-label="이름" required>
+      <input id="sid" placeholder="학번 (1학년 2반 33번 : 10233)" inputmode="numeric" autocomplete="username" aria-label="학번" required>
+      <input id="name" placeholder="이름 (예 : 김송양)" autocomplete="off" aria-label="이름" required>
       <button class="pill">로그인</button>
     </form>
     <p class="msg" id="gateMsg" role="status"></p>
@@ -258,13 +272,14 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
       <button class="txt" id="viewBtn" type="button">리스트형</button>
     </nav>
 
-    <p class="lead mut" id="lead">보고 싶은 영화를 한 편 선택해 예매하세요. 예매 후에도 다른 영화로 바꿀 수 있습니다.</p>
+    <section class="notice" id="lead" aria-label="예매 안내"></section>
 
     <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소는 할 수 없습니다.</p>
     <p class="msg" id="msg" role="status"></p>
-    <div id="view"><p class="empty mut">불러오는 중...</p></div>
+    <div id="view"></div>
     <div id="mineView" hidden></div>
   </div>
+  <footer class="foot" id="foot"></footer>
 </main>
 
 <div class="dock" id="dock" hidden></div>
@@ -321,15 +336,27 @@ function showUser() {
 }
 function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; items = []; first = true; tab = "all"; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
 
+// 사이트 안내 정보 (비워 두면 그 항목은 표시되지 않음)
+const INFO = { host: "", period: "", contact: "" }; // 주최·운영 / 예매 기간 / 문의
+const LOW = 5; // 마감 임박 기준 (남은 자리)
+
 // 공통 조각
+const FILM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>`;
+const ph = (t) => `<span class="ph" role="img" aria-label="${esc(t)} (포스터 없음)">${FILM}<span>포스터 준비 중</span></span>`;
+const skel = () => `<div class="skel" aria-busy="true" aria-label="불러오는 중">${'<div class="skelCard"><div class="skelPoster"></div><div class="skelLine"></div><div class="skelLine s"></div></div>'.repeat(3)}</div>`;
+function renderInfo() {
+  const rows = (a) => a.filter((r) => r[1]).map((r) => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("");
+  $("#lead").innerHTML = `<h2>예매 안내</h2><dl>${rows([["예매 방법", "로그인 후 영화를 한 편 선택합니다."], ["변경·취소", "예매 후 변경·취소가 가능합니다."], ["정원", "정원이 마감되면 예매할 수 없습니다."], ["예매 기간", INFO.period], ["문의", INFO.contact]])}</dl>`;
+  $("#foot").innerHTML = `<p class="footTitle">학기말 영화 상영</p>${INFO.host || INFO.contact ? `<dl class="footList">${rows([["주최·운영", INFO.host], ["문의", INFO.contact]])}</dl>` : ""}<p class="footNote">개인정보 안내: 로그인에 입력한 학번과 이름은 예매 확인과 정원 관리에만 사용됩니다.</p>`;
+}
 const poster = (s) => s.poster_url
   ? `<img src="${esc(s.poster_url)}" alt="${esc(s.title)}" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="phFix(this)">`
-  : `<span class="ph">${esc(s.title)}</span>`;
-function phFix(img) { const p = document.createElement("span"); p.className = "ph"; p.textContent = img.alt; img.replaceWith(p); }
+  : ph(s.title);
+function phFix(img) { const t = document.createElement("template"); t.innerHTML = ph(img.alt); img.replaceWith(t.content.firstChild); }
 function meta(s) {
   const m = mine === s.id, left = Math.max(s.remaining, 0);
   const loc = [s.room, s.start_at].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-  return `${loc ? `<p class="line">${loc}</p>` : ""}<p class="line seat${left <= 5 ? " low" : ""}">${m ? `<span class="ok">예매 완료</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
+  return `${loc ? `<p class="line">${loc}</p>` : ""}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">예매 완료</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
 }
 function btn(s) {
   const m = mine === s.id, full = s.remaining <= 0 && !m;
@@ -341,7 +368,7 @@ function btn(s) {
 const desc = (s) => (s.description ? `<p class="desc">${esc(s.description)}</p>` : "");
 
 // 카드형 (가운데 포커스)
-const tagHtml = (s) => (mine === s.id ? `<span class="tag ok">예매 완료</span>` : s.remaining <= 0 ? `<span class="tag">매진</span>` : "");
+const tagHtml = (s) => { const [k, t] = mine === s.id ? ["ok", "예매 완료"] : s.remaining <= 0 ? ["out", "매진"] : s.remaining <= LOW ? ["low", "마감 임박"] : ["open", "예매 가능"]; return `<span class="tag ${k}">${t}</span>`; }; // 상태 배지
 function slide(s, i) {
   return `<li class="slide${i === cur ? " on" : ""}" data-i="${i}" style="--i:${Math.min(i, 6)}">
     <button class="poster${canPick(s) ? "" : " off"}" type="button" onclick="tapPoster(${i}, this)" aria-label="${esc(s.title)} 선택">
@@ -367,6 +394,7 @@ function render() {
   $("#viewBtn").textContent = view === "list" ? "카드형" : "리스트형";
   shown = key();
   const box = $("#view");
+  if (first) { box.innerHTML = skel(); return; }
   if (!items.length) { box.innerHTML = `<p class="empty mut">아직 등록된 영화가 없습니다. 곧 공개됩니다.</p>`; return; }
   if (lay() === "list") { box.innerHTML = `<ul class="rows">${items.map(row).join("")}</ul>`; return; }
   if (lay() === "grid") { box.innerHTML = `<ul class="grid" id="grid">${items.map(card).join("")}</ul>`; return; }
@@ -439,7 +467,7 @@ function patch() { // 영화 목록이 같으면 화면을 새로 만들지 않�
 }
 // 내 예매 화면 (포스터 + 큰 글자 정보)
 function mineHtml() {
-  if (first) return `<p class="empty mut">불러오는 중...</p>`;
+  if (first) return skel();
   const s = items.find((x) => x.id === mine);
   if (!s) return `<div class="mineEmpty"><p class="mut">아직 예매한 영화가 없습니다.</p><div class="cbtn mineGo"><button class="pill" type="button" onclick="setTab('all')">상영작 보러 가기</button></div></div>`;
   return `<article class="ticket"><div class="tkPoster">${poster(s)}</div>
@@ -450,7 +478,7 @@ function mineHtml() {
         <div><dt>상영 시간</dt><dd>${esc(s.start_at || "시간 미정")}</dd></div>
         ${s.description ? `<div><dt>소개</dt><dd class="tkDesc">${esc(s.description)}</dd></div>` : ""}
       </dl>
-      <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 바꾸려면 상영작에서 선택하세요.</p></div></article>`;
+      <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 변경하려면 상영작에서 선택해 주세요.</p></div></article>`;
 }
 function showTab() {
   const m = tab === "mine";
@@ -500,9 +528,9 @@ function openSheet(type, id, from) {
   const s = items.find((x) => x.id === id), prev = items.find((x) => x.id === mine);
   if (!s || busy || ro) return;
   const C = {
-    reserve: ["이 영화를 예매할까요?", "예매하기", "예매 중...", "예매가 완료되었습니다."],
-    change: [`'${prev ? prev.title : ""}' 예매가 이 영화로 변경됩니다.`, "이 영화로 변경", "변경 중...", "예매를 변경했습니다."],
-    cancel: ["예매를 취소할까요?", "예매 취소", "취소 중...", "예매를 취소했습니다."],
+    reserve: ["이 영화를 예매하시겠습니까?", "예매하기", "예매 중...", "예매가 완료되었습니다."],
+    change: [`'${prev ? prev.title : ""}' 예매가 이 영화로 변경됩니다.`, "이 영화로 변경", "변경 중...", "예매가 변경되었습니다."],
+    cancel: ["예매를 취소하시겠습니까?", "예매 취소", "취소 중...", "예매가 취소되었습니다."],
   }[type];
   sheetFrom = from;
   $("#sheetQ").textContent = C[0];
@@ -580,6 +608,7 @@ $("#logoutBtn").onclick = () => {
   testUser = newId(); localStorage.setItem("testUser", testUser); mine = null; showUser(); sig = ""; draw(); // 새 학생인 척 전환
 };
 pc.addEventListener("change", () => { sig = ""; draw(); }); // 창 크기에 따라 배치 전환
+renderInfo(); $("#view").innerHTML = skel();
 showUser();
 if (token) load().catch((e) => { if (!token) return; say(e.message); $("#view").innerHTML = `<p class="empty mut">불러오지 못했습니다. 새로고침해 주세요.</p>`; }); // 정원은 새로고침해야 다시 불러옴
 </script>
