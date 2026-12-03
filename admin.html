@@ -53,6 +53,8 @@ button.solid{background:var(--ink);color:var(--bg);box-shadow:inset 0 0 0 1px va
 button:not(.txt):not(.tab):not(.grip){--fill:var(--acc);--fill-ink:var(--acc-ink);position:relative;isolation:isolate;overflow:hidden}
 button:not(.txt):not(.tab):not(.grip)::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
 button.bad{--fill:var(--bad);--fill-ink:var(--bg)}
+.cnt{margin-left:8px;color:var(--mut);font-size:.75rem;font-weight:400;white-space:nowrap}
+.cnt.full{color:var(--bad)}
 button:active:not(:disabled):not(.grip):not(.tab):not(.txt){transform:scale(.97)}
 button.tab{transition:color .2s,border-color .2s}
 #themeBtn svg{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
@@ -263,7 +265,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
   <p class="lead mut">영화 등록과 수정, 반 이름 설정, 예매 명단 내려받기, 학생(학번·이름) 명단 관리를 할 수 있습니다.</p>
 
   <form class="login" id="loginForm">
-    <input id="pw" type="password" placeholder="관리자 비밀번호" autocomplete="current-password" aria-label="관리자 비밀번호" required>
+    <input id="pw" type="password" maxlength="100" placeholder="관리자 비밀번호" autocomplete="current-password" aria-label="관리자 비밀번호" required>
     <button class="solid">로그인</button>
   </form>
   <p id="msg" role="status"></p>
@@ -278,6 +280,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
       <div class="cell"><label for="start_at">상영 시간</label><input id="start_at" placeholder="예: 12/18 5교시" maxlength="50"></div>
       <div class="cell"><label for="capacity">정원</label><input id="capacity" type="number" min="1" max="500" value="30" required></div>
       <div class="cell full"><label for="poster_url">이미지 링크 (https://로 시작)</label><input id="poster_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="posterHint" aria-live="polite"></p></div>
+      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="mapHint" aria-live="polite">학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 지도는 보이지 않습니다.</p></div>
       <div class="cell full"><label for="description">한 줄 소개</label><textarea id="description" rows="2" maxlength="500"></textarea></div>
       <div class="acts"><button class="solid" id="saveBtn">등록</button><button id="resetBtn" type="button" hidden>수정 취소</button></div>
     </form>
@@ -307,7 +310,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 
     <h2>학생 명단 <span class="mut" id="stCount"></span></h2>
     <p class="note mut">학생이 로그인할 때 여기 등록된 학번과 이름이 같아야 합니다. 공백은 무시됩니다.</p>
-    <div class="spec"><div class="cell full"><label for="stQ">검색 (학번 또는 이름)</label><input id="stQ" autocomplete="off"></div></div>
+    <div class="spec"><div class="cell full"><label for="stQ">검색 (학번 또는 이름)</label><input id="stQ" maxlength="30" autocomplete="off"></div></div>
     <ul id="stRows"></ul>
     <button class="block" id="stMore" type="button" hidden></button>
   </section>
@@ -338,7 +341,8 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // index.html과 같은 Worker 주소
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "description"];
+const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
+const MAP_HINT = "학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 지도는 보이지 않습니다.";
 let pw = sessionStorage.getItem("adminPw") || "", data = [], editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
@@ -401,7 +405,7 @@ function renderRows() {
       ${s.poster_url ? `<img class="thumb" src="${esc(s.poster_url)}" alt="" referrerpolicy="no-referrer" onerror="imgErr(this)">` : `<span class="thumb"></span>`}
       <div class="meta"><strong>${esc(s.title)}</strong>
         <span class="mut">${esc([s.room, s.start_at].filter(Boolean).join(", ")) || "반, 시간 미정"}</span>
-        <span class="mut">예매 ${s.reserved}/${s.capacity}명</span></div></div>
+        <span class="mut">예매 ${s.reserved}/${s.capacity}명${s.map_url ? " · 지도 등록됨" : ""}</span></div></div>
     <div class="btns"><button onclick="edit(${s.id})">수정</button><button class="bad" onclick="del(${s.id}, this)">삭제</button></div></li>`).join("")
     : `<li class="item"><div class="imain mut">아직 등록된 영화가 없습니다. 위 양식으로 첫 영화를 등록하세요.</div></li>`;
   lock();
@@ -496,11 +500,11 @@ $("#rows").addEventListener("keydown", (e) => { // 키보드: 아이콘에 포�
   commit();
 });
 
-function resetForm() { editId = null; $("#f").reset(); $("#capacity").value = 30; $("#formTitle").textContent = "영화 등록"; $("#saveBtn").textContent = "등록"; $("#resetBtn").hidden = true; $("#posterHint").textContent = ""; chk++; }
+function resetForm() { editId = null; $("#f").reset(); $("#capacity").value = 30; $("#formTitle").textContent = "영화 등록"; $("#saveBtn").textContent = "등록"; $("#resetBtn").hidden = true; $("#posterHint").textContent = ""; chk++; $("#mapHint").textContent = MAP_HINT; chkM++; refreshCounters(); }
 function edit(id) {
   const s = data.find((x) => x.id === id); editId = id;
   FIELDS.forEach((k) => ($("#" + k).value = s[k] ?? ""));
-  $("#formTitle").textContent = "영화 수정"; $("#saveBtn").textContent = "저장"; $("#resetBtn").hidden = false; checkPoster();
+  $("#formTitle").textContent = "영화 수정"; $("#saveBtn").textContent = "저장"; $("#resetBtn").hidden = false; checkPoster(); checkMap(); refreshCounters();
   scrollTo({ top: 0, behavior: "smooth" });
 }
 function del(id, btn) {
@@ -521,6 +525,36 @@ $("#f").onsubmit = (e) => {
   });
 };
 $("#resetBtn").onclick = resetForm;
+
+// 지도 이미지 링크 확인 (저장 전에 실제로 불러와지는지 미리 확인)
+let chkM = 0;
+function checkMap() {
+  const u = $("#map_url").value.trim(), box = $("#mapHint"), n = ++chkM;
+  if (!u) { box.textContent = MAP_HINT; return; }
+  if (!/^https:\/\//i.test(u)) { box.textContent = "https:// 로 시작하는 주소만 사용할 수 있습니다."; return; }
+  box.textContent = "이미지 확인 중...";
+  const im = new Image();
+  im.referrerPolicy = "no-referrer";
+  im.onload = () => { if (n === chkM) box.textContent = "지도 이미지를 불러왔습니다."; };
+  im.onerror = () => { if (n === chkM) box.textContent = "이미지를 불러올 수 없습니다. 이미지 파일 자체의 주소(.jpg, .png 등)인지 확인하세요."; };
+  im.src = u;
+}
+$("#map_url").onchange = checkMap;
+
+// 글자 수 표시: 글자 수 제한(maxlength)이 있는 입력칸 라벨 옆에 "현재/최대"를 보여줍니다 (비밀번호·파일 칸은 제외)
+function setupCounters() {
+  document.querySelectorAll("input[maxlength],textarea[maxlength]").forEach((el) => {
+    if (el.type === "password" || el.type === "file") return;
+    const lab = document.querySelector(`label[for="${el.id}"]`);
+    if (!lab) return;
+    const sp = document.createElement("span"); sp.className = "cnt"; lab.append(sp);
+    el._cnt = () => { const n = [...el.value].length; sp.textContent = n + "/" + el.maxLength; sp.classList.toggle("full", n >= el.maxLength); };
+    el.addEventListener("input", el._cnt); el._cnt();
+  });
+}
+function refreshCounters() { document.querySelectorAll("[maxlength]").forEach((el) => el._cnt && el._cnt()); }
+document.addEventListener("reset", () => setTimeout(refreshCounters, 0), true);
+setupCounters();
 
 // 이미지 링크 확인 (저장 전에 실제로 불러와지는지 미리 확인)
 let chk = 0;
@@ -644,6 +678,7 @@ $("#stImport").onclick = () => $("#stFile").click();
 $("#stFile").onchange = (e) => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file) return;
+  if (file.size > 1024 * 1024) { say("파일이 너무 큽니다. 1MB 이하의 CSV 파일만 올릴 수 있습니다."); return; }
   act($("#stImport"), "등록 중...", async () => {
     const buf = await file.arrayBuffer();
     let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { text = new TextDecoder("euc-kr").decode(buf); }
