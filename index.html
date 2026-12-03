@@ -198,12 +198,12 @@ html.noscroll{overflow:hidden}
 @media (hover:hover){.tab:hover:not([aria-selected="true"]){color:var(--ink)}}
 /* 내 예매: 티켓 모양 카드 (위: 포스터·제목 / 점선 절취선 / 아래: 상영 반·시간) */
 .tkWrap{max-width:420px;margin:28px auto 0}
-.ticket{position:relative;display:flex;flex-direction:column;background:var(--hl);border:1px solid var(--line);box-shadow:inset 0 5px 0 var(--acc),0 18px 36px -24px rgba(0,0,0,.45);animation:tkIn .4s ease-out}
+.ticket{position:relative;display:flex;flex-direction:column;background:var(--hl);border:1px solid var(--line);box-shadow:inset 0 5px 0 var(--acc);animation:tkIn .4s ease-out}
 @keyframes tkIn{from{opacity:0;transform:translateY(10px)}}
 .tkMain{display:grid;justify-items:center;padding:32px 22px 26px;text-align:center;grid-template-areas:"badge" "poster" "title" "desc"}
 .tkBadge{grid-area:badge;display:inline-flex;align-items:center;gap:6px;margin:0 0 18px;padding:2px 12px 2px 9px;border:1px solid var(--acc);color:var(--acc);font-size:.8rem;font-weight:700;line-height:1.7}
 .tkBadge svg,.tkLab svg{width:14px;height:14px;flex:none}
-.tkPoster{grid-area:poster;width:clamp(150px,46vw,210px);aspect-ratio:2/3;overflow:hidden;background:var(--ph);box-shadow:0 16px 28px -14px rgba(0,0,0,.5)}
+.tkPoster{grid-area:poster;width:clamp(150px,46vw,210px);aspect-ratio:2/3;overflow:hidden;background:var(--ph)}
 .tkPoster img{display:block;width:100%;height:100%;object-fit:cover}
 .tkTitle{grid-area:title;margin:22px 0 0;font-size:clamp(1.35rem,6vw,1.7rem);font-weight:700;line-height:1.35}
 .tkDesc{grid-area:desc;margin:8px 0 0;color:var(--mut);font-size:.9rem;line-height:1.65}
@@ -219,6 +219,14 @@ html.noscroll{overflow:hidden}
 .tkVal{display:block;margin-top:6px;font-size:clamp(1.2rem,5.4vw,1.55rem);font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .tkBtn{max-width:360px;margin:20px auto 0}
 .tkHint{margin:12px 0 0;font-size:.82rem;text-align:center}
+.mapLine{margin-top:4px}
+.mapLink{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-size:.84rem;text-decoration:underline;text-underline-offset:3px}
+.mapLink svg{width:14px;height:14px;flex:none}
+.tkMap{margin:14px 0 0;padding:16px;border:1px solid var(--line);background:var(--hl);text-align:center}
+.tkMap .tkLab{margin-bottom:10px}
+.tkMap a{display:block;border:1px solid var(--line);background:var(--bg)}
+.tkMap img{display:block;width:100%;max-height:420px;object-fit:contain}
+.tkMapHint{margin:8px 0 0;font-size:.78rem}
 .mineEmpty{max-width:420px;margin:28px auto 0;padding:44px 24px 36px;border:1px dashed var(--line);text-align:center}
 .mineEmpty svg{width:46px;height:46px;color:var(--mut)}
 .mineEmpty p{margin:0}
@@ -294,8 +302,8 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
     <h2>로그인</h2>
     <p class="lead mut">학번과 이름을 입력하면 예매 화면으로 이동합니다.</p>
     <form class="gform" id="loginForm">
-      <input id="sid" placeholder="학번 (예 : 10210)" inputmode="numeric" autocomplete="username" aria-label="학번" required>
-      <input id="name" placeholder="이름 (예 : 김송양)" autocomplete="off" aria-label="이름" required>
+      <input id="sid" maxlength="20" placeholder="학번 (예 : 10210)" inputmode="numeric" autocomplete="username" aria-label="학번" required>
+      <input id="name" maxlength="30" placeholder="이름 (예 : 김송양)" autocomplete="off" aria-label="이름" required>
       <button class="pill">로그인</button>
     </form>
     <p class="msg" id="gateMsg" role="status"></p>
@@ -415,10 +423,12 @@ const poster = (s) => s.poster_url
   ? `<img src="${esc(s.poster_url)}" alt="${esc(s.title)}" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="phFix(this)">`
   : ph(s.title);
 function phFix(img) { const t = document.createElement("template"); t.innerHTML = ph(img.alt); img.replaceWith(t.content.firstChild); }
+const mapOk = (u) => /^https:\/\//i.test(u || ""); // 관리자가 넣은 주소 중 https 만 사용
+const mapLink = (s) => (mapOk(s.map_url) ? `<p class="line mapLine"><a class="mapLink" href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer">${IC.map}위치 지도 보기</a></p>` : "");
 function meta(s) {
   const m = mine === s.id, left = Math.max(s.remaining, 0);
   const loc = [s.room, s.start_at].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-  return `${loc ? `<p class="line">${loc}</p>` : ""}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">예매 완료</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
+  return `${loc ? `<p class="line">${loc}</p>` : ""}${mapLink(s)}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">예매 완료</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
 }
 function btn(s) {
   const m = mine === s.id, full = s.remaining <= 0 && !m;
@@ -532,8 +542,13 @@ const IC = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
   ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a1 1 0 011 1v2.2a2 2 0 000 3.6V16a1 1 0 01-1 1H4a1 1 0 01-1-1v-2.2a2 2 0 000-3.6V8a1 1 0 011-1z"/><path d="M14.5 7v10" stroke-dasharray="2 2.2"/></svg>',
 };
+function mapErr(img) { // 지도 이미지가 안 뜨면 안내 문구로 바꿈
+  const p = document.createElement("p"); p.className = "mut tkMapHint"; p.textContent = "지도 이미지를 불러오지 못했습니다.";
+  img.closest("a").replaceWith(p);
+}
 function mineHtml() {
   if (first) return skel();
   const s = items.find((x) => x.id === mine);
@@ -543,6 +558,7 @@ function mineHtml() {
     <div class="tkCut" aria-hidden="true"></div>
     <div class="tkStub"><div class="tkCell"><span class="tkLab">${IC.pin}상영 반</span><strong class="tkVal">${esc(s.room || "반 미정")}</strong></div><div class="tkCell"><span class="tkLab">${IC.clock}상영 시간</span><strong class="tkVal">${esc(s.start_at || "시간 미정")}</strong></div></div>
   </article>
+  ${mapOk(s.map_url) ? `<section class="tkMap"><span class="tkLab">${IC.map}상영 위치</span><a href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.room || "상영 장소")} 위치 지도 크게 보기"><img src="${esc(s.map_url)}" alt="${esc(s.room || "상영 장소")} 위치 지도" loading="lazy" referrerpolicy="no-referrer" onerror="mapErr(this)"></a><p class="mut tkMapHint">지도를 누르면 크게 볼 수 있어요.</p></section>` : ""}
   <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 변경하려면 상영작에서 선택해 주세요.</p></div>`;
 }
 function showTab() {
