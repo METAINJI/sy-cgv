@@ -280,7 +280,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
       <div class="cell"><label for="start_at">상영 시간</label><input id="start_at" placeholder="예: 12/18 5교시" maxlength="50"></div>
       <div class="cell"><label for="capacity">정원</label><input id="capacity" type="number" min="1" max="500" value="30" required></div>
       <div class="cell full"><label for="poster_url">이미지 링크 (https://로 시작)</label><input id="poster_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="posterHint" aria-live="polite"></p></div>
-      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="mapHint" aria-live="polite">학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 지도는 보이지 않습니다.</p></div>
+      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="mapHint" aria-live="polite">학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 '지도 준비중'으로 표시됩니다.</p></div>
       <div class="cell full"><label for="description">한 줄 소개</label><textarea id="description" rows="2" maxlength="500"></textarea></div>
       <div class="acts"><button class="solid" id="saveBtn">등록</button><button id="resetBtn" type="button" hidden>수정 취소</button></div>
     </form>
@@ -342,7 +342,7 @@ const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // index.html과 �
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
-const MAP_HINT = "학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 지도는 보이지 않습니다.";
+const MAP_HINT = "학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 '지도 준비중'으로 표시됩니다.";
 let pw = sessionStorage.getItem("adminPw") || "", data = [], editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
