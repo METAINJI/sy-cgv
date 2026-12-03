@@ -21,11 +21,14 @@ body.hasDock main{padding-bottom:calc(var(--dock) + 24px + env(safe-area-inset-b
 button,input{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .mut{color:var(--mut)}
-.bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.bgPos{position:absolute;inset:0;-webkit-mask-image:linear-gradient(#000 30%,transparent 92%);mask-image:linear-gradient(#000 30%,transparent 92%)}
-.bgP{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(36px);transform:scale(1.25);opacity:0;transition:opacity .7s}
+.bgFx{position:absolute;top:0;left:0;right:0;height:130vh;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 16%,#000 50%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 16%,#000 50%,transparent 100%)}
+.bgPos{position:absolute;inset:-50vh 0 0;transform:translate3d(0,var(--p1,0px),0)}
+.bgP{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(36px);transform:scale(1.25);opacity:0;transition:opacity .7s;animation:bgK 32s ease-in-out infinite alternate}
+@keyframes bgK{to{transform:scale(1.4) translate(-2%,-1.5%)}}
 .bgP.on{opacity:var(--bgA)}
-.bgDots{position:absolute;inset:0;background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 50% 22%,#000 15%,transparent 80%);mask-image:radial-gradient(ellipse 85% 65% at 50% 22%,#000 15%,transparent 80%)}
+.bgDots,.bgLit{position:absolute;inset:-80vh 0 0;transform:translate3d(0,var(--p2,0px),0)}
+.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 85% 40% at 50% 62%,#000 15%,transparent 80%);mask-image:radial-gradient(ellipse 85% 40% at 50% 62%,#000 15%,transparent 80%)}
+.lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
 
 /* 상단 */
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:68px}
@@ -288,7 +291,7 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
 </style>
 </head>
 <body>
-<div class="bgFx" aria-hidden="true"><div class="bgPos"><img class="bgP" alt="" draggable="false"><img class="bgP" alt="" draggable="false"></div><div class="bgDots"></div></div>
+<div class="bgFx" aria-hidden="true"><div class="bgPos"><img class="bgP" alt="" draggable="false"><img class="bgP" alt="" draggable="false"></div><div class="bgDots"></div><div class="bgLit"></div></div>
 <main>
   <header class="top">
     <h1 class="logo"><img src="logo.svg" alt="학기말 영화 상영" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
@@ -536,6 +539,28 @@ function bgSync() {
   const s = !token ? null : tab === "mine" ? items.find((x) => x.id === mine) : lay() === "card" ? items[cur] : null;
   bg(s && s.poster_url ? s.poster_url : "");
 }
+
+// 배경 시차 (스크롤보다 느리게 움직임)
+const bgFx = document.querySelector(".bgFx"), still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+let pt = false;
+function par() {
+  pt = false;
+  const y = still() ? 0 : Math.min(scrollY, innerHeight * 1.5);
+  bgFx.style.setProperty("--p1", y * .3 + "px"); bgFx.style.setProperty("--p2", y * .5 + "px");
+}
+addEventListener("scroll", () => { if (!pt) { pt = true; requestAnimationFrame(par); } }, { passive: true });
+
+// 클릭 효과 (배경 점이 클릭한 자리에서 퍼지며 켜짐)
+document.addEventListener("click", (e) => {
+  if ((!e.clientX && !e.clientY) || still()) return;
+  const box = bgFx.querySelector(".bgLit"), r = box.getBoundingClientRect(), x = e.clientX - r.left - 120, y = e.clientY - r.top - 120;
+  if (y + 120 > r.height) return;
+  const d = document.createElement("i"); d.className = "lit";
+  d.style.cssText = `left:${x}px;top:${y}px;background-position:${-x}px ${-y}px`;
+  box.append(d);
+  d.animate([{ opacity: .75, maskSize: "40px 40px", webkitMaskSize: "40px 40px" }, { opacity: 0, maskSize: "240px 240px", webkitMaskSize: "240px 240px" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+  setTimeout(() => d.remove(), 950);
+});
 
 // 하단 고정 예매 바 (가운데 영화 기준)
 const dockState = (s) => (!token || ro ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
