@@ -21,13 +21,13 @@ body.hasDock main{padding-bottom:calc(var(--dock) + 24px + env(safe-area-inset-b
 button,input{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .mut{color:var(--mut)}
-.bgFx{position:absolute;top:0;left:0;right:0;height:130vh;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 16%,#000 50%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 16%,#000 50%,transparent 100%)}
-.bgPos{position:absolute;inset:-50vh 0 0;transform:translate3d(0,var(--p1,0px),0)}
+.bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
+.bgPos{position:absolute;inset:0 0 -60vh;transform:translate3d(0,var(--p1,0px),0)}
 .bgP{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(36px);transform:scale(1.25);opacity:0;transition:opacity .7s;animation:bgK 32s ease-in-out infinite alternate}
 @keyframes bgK{to{transform:scale(1.4) translate(-2%,-1.5%)}}
 .bgP.on{opacity:var(--bgA)}
-.bgDots,.bgLit{position:absolute;inset:-80vh 0 0;transform:translate3d(0,var(--p2,0px),0)}
-.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 85% 40% at 50% 62%,#000 15%,transparent 80%);mask-image:radial-gradient(ellipse 85% 40% at 50% 62%,#000 15%,transparent 80%)}
+.bgDots,.bgLit{position:absolute;inset:-24px 0;transform:translate3d(0,var(--p2,0px),0)}
+.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
 .lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
 
 /* 상단 */
@@ -91,7 +91,7 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
 html.noscroll{overflow:hidden}
 .sheetWrap{position:fixed;inset:0;z-index:50;visibility:hidden;transition:visibility 0s .25s}
 .sheetWrap.open{visibility:visible;transition:visibility 0s}
-.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line);background:var(--bg);transform:translateY(100%);transition:transform .25s}
 .open .backdrop{opacity:1}
 .open .sheet{transform:none}
@@ -545,8 +545,9 @@ const bgFx = document.querySelector(".bgFx"), still = () => matchMedia("(prefers
 let pt = false;
 function par() {
   pt = false;
-  const y = still() ? 0 : Math.min(scrollY, innerHeight * 1.5);
-  bgFx.style.setProperty("--p1", y * .3 + "px"); bgFx.style.setProperty("--p2", y * .5 + "px");
+  const y = still() ? 0 : scrollY;
+  bgFx.style.setProperty("--p1", -Math.min(y * .25, innerHeight * .6) + "px");
+  bgFx.style.setProperty("--p2", -(y * .5 % 24) + "px"); // 점 격자는 24px마다 반복되므로 끝없이 이어짐
 }
 addEventListener("scroll", () => { if (!pt) { pt = true; requestAnimationFrame(par); } }, { passive: true });
 
