@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>학기말 영화 상영 예매</title>
+<meta name="description" content="보고 싶은 영화를 골라 예매하세요.">
+<meta name="theme-color" id="themeColor" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="학기말 영화 상영 예매">
+<meta property="og:description" content="보고 싶은 영화를 골라 예매하세요.">
+<meta property="og:url" content="https://metainji.github.io/sy-cgv/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://songyang-cgv.pcofjeongchan.workers.dev" crossorigin>
 <link rel="preload" href="fonts/NanumSquareRoundR.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NanumSquareRoundB.woff2" as="font" type="font/woff2" crossorigin>
-<script>try{var m=localStorage.getItem("theme");document.documentElement.dataset.theme=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch(e){}</script>
+<script>try{var m=localStorage.getItem("theme"),t=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.getElementById("themeColor").content=t==="dark"?"#111827":"#ffffff"}catch(e){}</script>
 <style>
 @font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/NanumSquareRoundR.woff2") format("woff2")}
 @font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/NanumSquareRoundB.woff2") format("woff2")}
-:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--ok:#047857;--warn:#b45309;--bad:#b91c1c;--ph:#2a2d34;--w:clamp(168px,56vw,260px);--gap:16px;--m:20px;--dock:56px;--acc:#4f46e5;--acc-ink:#fff;--dot:rgba(17,24,39,.14);--bgA:.22;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--ph:#1b1d22;--acc:#818cf8;--acc-ink:#0b1020;--dot:rgba(231,232,234,.11);--bgA:.38}
+:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--ok:#047857;--warn:#b45309;--bad:#b91c1c;--ph:#2a2d34;--w:clamp(168px,56vw,260px);--gap:16px;--m:20px;--dock:56px;--acc:#4f46e5;--acc-ink:#fff;--dot:rgba(17,24,39,.14);--bgA:.26;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--ph:#1b1d22;--acc:#818cf8;--acc-ink:#0b1020;--dot:rgba(231,232,234,.11);--bgA:.42}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{max-width:1000px;margin:0 auto;padding:0 max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);word-break:keep-all;overflow-wrap:break-word}
@@ -22,9 +29,10 @@ button,input{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .mut{color:var(--mut)}
 .bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
-.bgPos{position:absolute;inset:0 0 -60vh;transform:translate3d(0,var(--p1,0px),0)}
-.bgP{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(36px);transform:scale(1.25);opacity:0;transition:opacity .7s;animation:bgK 32s ease-in-out infinite alternate}
-@keyframes bgK{to{transform:scale(1.4) translate(-2%,-1.5%)}}
+.bgPos{position:absolute;inset:0 0 -15vh;transform:translate3d(0,var(--p1,0px),0)}
+.bgP{position:absolute;left:-4%;top:-4%;width:36%;height:36%;object-fit:cover;object-position:50% 35%;filter:blur(7px);transform-origin:0 0;transform:scale(2.9);opacity:0;transition:opacity .7s;animation:bgK 40s ease-in-out infinite alternate}
+@keyframes bgK{to{transform:scale(3.05)}}
+html.noscroll .bgP{animation-play-state:paused}
 .bgP.on{opacity:var(--bgA)}
 .bgDots,.bgLit{position:absolute;inset:-24px 0;transform:translate3d(0,var(--p2,0px),0)}
 .bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
@@ -95,7 +103,8 @@ html.noscroll{overflow:hidden}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line);background:var(--bg);transform:translateY(100%);transition:transform .25s}
 .open .backdrop{opacity:1}
 .open .sheet{transform:none}
-.sheetBody{padding:20px 16px 12px}
+.sheet::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:4px;margin-left:-18px;background:var(--mut);opacity:.4}
+.sheetBody{padding:24px 16px 12px}
 .sheetQ{margin:0 0 16px;font-weight:700}
 .sheetInfo{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .sheetInfo .info{flex:1;min-width:0;font-size:.88rem}
@@ -202,7 +211,6 @@ html.noscroll{overflow:hidden}
 .tabs{display:flex;gap:20px}
 .tab{min-height:0;padding:12px 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mut);font:inherit;font-size:.95rem;cursor:pointer;transition:color .2s,border-color .2s}
 .tab[aria-selected="true"]{border-bottom-color:var(--ink);color:var(--ink);font-weight:700}
-.tab.has::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--ok);vertical-align:middle}
 @media (hover:hover){.tab:hover:not([aria-selected="true"]){color:var(--ink)}}
 /* 내 예매: 티켓 모양 카드 (위: 포스터·제목 / 점선 절취선 / 아래: 상영 반·시간) */
 .tkWrap{max-width:420px;margin:28px auto 0}
@@ -236,6 +244,13 @@ html.noscroll{overflow:hidden}
 .mapPh{margin-top:10px;aspect-ratio:2/1;overflow:hidden;background:var(--ph)}
 .sheetMap .mapPh{aspect-ratio:3/1}
 .tkMapHint{margin:8px 0 0;font-size:.78rem}
+.sheetDone{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);font-weight:700}
+.sheetDone.on{display:flex}
+.sheetDone p{margin:0}
+.chk{width:56px;height:56px;fill:none;stroke:var(--acc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chk circle{stroke-width:1.4;opacity:.35}
+.chk path{stroke-dasharray:1;stroke-dashoffset:1;animation:chk .45s .1s ease-out forwards}
+@keyframes chk{to{stroke-dashoffset:0}}
 .sheetMap{padding:14px 0;border-bottom:1px solid var(--line);text-align:center}
 .sheetMap .mapBox img{max-height:180px}
 .sheetBody{max-height:calc(100dvh - 140px);overflow-y:auto}
@@ -353,6 +368,7 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
       <button class="pill" type="button" onclick="closeSheet()">닫기</button>
       <button class="pill" id="sheetOk" type="button"></button>
     </div>
+    <div class="sheetDone" id="sheetDone" role="status"></div>
   </div>
 </div>
 
@@ -546,7 +562,7 @@ let pt = false;
 function par() {
   pt = false;
   const y = still() ? 0 : scrollY;
-  bgFx.style.setProperty("--p1", -Math.min(y * .25, innerHeight * .6) + "px");
+  bgFx.style.setProperty("--p1", -Math.min(y * .12, innerHeight * .15) + "px");
   bgFx.style.setProperty("--p2", -(y * .5 % 24) + "px"); // 점 격자는 24px마다 반복되므로 끝없이 이어짐
 }
 addEventListener("scroll", () => { if (!pt) { pt = true; requestAnimationFrame(par); } }, { passive: true });
@@ -620,7 +636,6 @@ function showTab() {
   const m = tab === "mine";
   $("#view").hidden = m; $("#mineView").hidden = !m; $("#lead").hidden = m; $("#viewBtn").hidden = m;
   $("#tabAll").setAttribute("aria-selected", !m); $("#tabMine").setAttribute("aria-selected", m);
-  $("#tabMine").classList.toggle("has", mine !== null);
 }
 function setTab(t) { if (t === tab) return; tab = t; sig = ""; shown = ""; draw(); } // 돌아올 때 캐러셀을 다시 그려 가운데로 맞춤
 
@@ -672,7 +687,7 @@ function openSheet(type, id, from) {
   $("#sheetQ").textContent = C[0];
   $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
   $("#sheetMap").innerHTML = mapCell(s);
-  $("#sheetMsg").textContent = "";
+  $("#sheetMsg").textContent = ""; $("#sheetDone").classList.remove("on");
   const ok = $("#sheetOk");
   document.querySelectorAll(".sheetBtns .pill").forEach((b) => (b.disabled = false));
   ok.textContent = C[1]; ok.classList.remove("wait"); ok.classList.toggle("bad", type === "cancel");
@@ -683,6 +698,9 @@ function openSheet(type, id, from) {
         if (type === "cancel") { await api("/api/reserve", { method: "DELETE" }); bump(mine, 1); mine = null; }
         else { await api("/api/reserve", { method: "POST", body: JSON.stringify({ screeningId: id }) }); bump(mine, 1); bump(id, -1); mine = id; }
       } catch (e) { if (e.status === 409) { sold = true; s.remaining = 0; } throw e; } // 매진이면 화면에도 매진 표시
+      $("#sheetDone").innerHTML = `<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 9" pathLength="1"/></svg><p>${C[3]}</p>`;
+      $("#sheetDone").classList.add("on");
+      await new Promise((r) => setTimeout(r, 900));
       closeSheet(true);
       say(C[3]);
     }, true);
@@ -701,6 +719,25 @@ function closeSheet(force) {
   if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus();
   sheetFrom = null;
 }
+// 아래로 쓸어내려 닫기
+{
+  const sh = $(".sheet"), body = $(".sheetBody");
+  let y0 = null, dy = 0;
+  sh.addEventListener("touchstart", (e) => { y0 = body.scrollTop > 0 ? null : e.touches[0].clientY; dy = 0; }, { passive: true });
+  sh.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 6) { dy = 0; sh.style.transform = ""; return; }
+    if (e.cancelable) e.preventDefault();
+    sh.style.transition = "none"; sh.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  sh.addEventListener("touchend", () => {
+    if (y0 === null) return;
+    y0 = null; sh.style.transition = "";
+    if (dy > 90 && !busy) closeSheet();
+    sh.style.transform = ""; dy = 0;
+  });
+}
 const ask = (id, el) => openSheet(mine !== null ? "change" : "reserve", id, el);
 const canPick = (s) => !!token && !ro && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
 function pick(id, el) { const s = items.find((x) => x.id === id); if (s && canPick(s)) ask(id, el); }
@@ -713,6 +750,7 @@ const dq = matchMedia("(prefers-color-scheme:dark)"), menu = $("#themeMenu"), tb
 function applyTheme() {
   const saved = localStorage.getItem("theme"), m = saved === "light" || saved === "dark" ? saved : "system";
   document.documentElement.dataset.theme = m === "system" ? (dq.matches ? "dark" : "light") : m;
+  $("#themeColor").content = document.documentElement.dataset.theme === "dark" ? "#111827" : "#ffffff";
   menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
 }
 const setMenu = (open) => { menu.hidden = !open; tbtn.setAttribute("aria-expanded", open); };
