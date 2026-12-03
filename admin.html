@@ -5,14 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>관리자 대시보드</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/NanumSquareRoundR.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NanumSquareRoundB.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var m=localStorage.getItem("theme");document.documentElement.dataset.theme=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch(e){}</script>
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--bad:#b91c1c;--ph:#2a2d34;--m:20px}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--bad:#f87171;--ph:#1b1d22}
+@font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/NanumSquareRoundR.woff2") format("woff2")}
+@font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/NanumSquareRoundB.woff2") format("woff2")}
+:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--hl:#f3f4f6;--bad:#b91c1c;--ph:#2a2d34;--m:20px;--acc:#4f46e5;--acc-ink:#fff;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--hl:#1b1d22;--bad:#f87171;--ph:#1b1d22;--acc:#818cf8;--acc-ink:#0b1020}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{max-width:1000px;margin:0 auto;padding:0 max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+body{max-width:1000px;margin:0 auto;padding:0 max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);word-break:keep-all;overflow-wrap:break-word}
 main{padding-bottom:64px}
 button,input,textarea{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
@@ -38,15 +41,18 @@ button.tab[aria-selected="true"]{border-bottom-color:var(--ink);color:var(--ink)
 .themeMenu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 16px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:.88rem;text-align:left;white-space:nowrap;cursor:pointer}
 .themeMenu button+button{border-top:1px solid var(--line)}
 .themeMenu button[aria-pressed="true"]::after{content:"✓"}
-.themeMenu button:hover{background:var(--hl)}
 .lead{margin:16px 0 0;font-size:.9rem}
 h2{margin:32px 0 8px;font-size:1.05rem;font-weight:700}
 .note{margin:0 0 12px;font-size:.82rem}
 #msg{min-height:1.6em;margin:12px 0 0;color:var(--mut);font-size:.88rem}
 
 /* 버튼 (모서리 없는 평평한 버튼) */
-button{min-height:48px;padding:0 20px;border:0;border-radius:0;background:linear-gradient(var(--hl),var(--hl)) no-repeat 0 50%/0 100%;color:var(--ink);font:inherit;font-size:.92rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-size .3s cubic-bezier(.2,.7,.2,1),background-color .2s,color .2s,opacity .2s,transform .12s}
+button{min-height:48px;padding:0 20px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:.92rem;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s,opacity .2s,transform .12s}
 button.solid{background:var(--ink);color:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
+/* 버튼 호버: 왼쪽에서 오른쪽으로 색이 슬라이드 (색은 --acc 하나로 바꿀 수 있음) */
+button:not(.txt):not(.tab):not(.grip){--fill:var(--acc);--fill-ink:var(--acc-ink);position:relative;isolation:isolate;overflow:hidden}
+button:not(.txt):not(.tab):not(.grip)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+button.bad{--fill:var(--bad);--fill-ink:var(--bg)}
 button:active:not(:disabled):not(.grip):not(.tab):not(.txt){transform:scale(.97)}
 button.tab{transition:color .2s,border-color .2s}
 #themeBtn svg{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
@@ -56,12 +62,17 @@ button.block{display:block;width:100%;min-height:52px;margin-top:0;border:0;bord
 button:disabled{color:var(--mut);cursor:wait}
 button.solid:disabled{background:var(--line);box-shadow:none}
 @media (hover:hover){
-  button:hover:not(:disabled):not(.solid):not(.grip):not(.txt):not(.tab){background-size:100% 100%}
+  button:hover:not(:disabled):not(.txt):not(.tab):not(.grip){color:var(--fill-ink)}
+  button:hover:not(:disabled):not(.txt):not(.tab):not(.grip)::before{transform:scaleX(1);transform-origin:left center}
   button.txt:hover:not(:disabled),button.tab:hover:not(:disabled){color:var(--ink)}
   button.tab:hover:not(:disabled):not([aria-selected="true"]){border-bottom-color:var(--mut)}
-  button.solid:hover:not(:disabled){background:transparent;color:var(--ink)}
+  button.solid:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--fill)}
   button.grip:hover:not(:disabled){color:var(--ink)}
   #themeBtn:hover svg{transform:rotate(180deg)}
+}
+@media (hover:none){ /* 터치 화면: 누르는 동안 같은 슬라이드로 반응 */
+  button:active:not(:disabled):not(.txt):not(.tab):not(.grip)::before{transform:scaleX(1);transform-origin:left center;transition-duration:.25s}
+  button:active:not(:disabled):not(.txt):not(.tab):not(.grip){color:var(--fill-ink)}
 }
 
 /* 로그인 */
