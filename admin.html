@@ -51,7 +51,7 @@ button{min-height:48px;padding:0 20px;border:0;border-radius:0;background:none;c
 button.solid{background:var(--ink);color:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
 /* 버튼 호버: 왼쪽에서 오른쪽으로 색이 슬라이드 (색은 --acc 하나로 바꿀 수 있음) */
 button:not(.txt):not(.tab):not(.grip){--fill:var(--acc);--fill-ink:var(--acc-ink);position:relative;isolation:isolate;overflow:hidden}
-button:not(.txt):not(.tab):not(.grip)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+button:not(.txt):not(.tab):not(.grip)::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
 button.bad{--fill:var(--bad);--fill-ink:var(--bg)}
 button:active:not(:disabled):not(.grip):not(.tab):not(.txt){transform:scale(.97)}
 button.tab{transition:color .2s,border-color .2s}
