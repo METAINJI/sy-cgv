@@ -339,6 +339,17 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 
 <script>
 const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // index.html과 같은 Worker 주소
+// 이 기기를 구별하는 임의의 값 (처음 한 번 만들어 저장). 로그인 시도 제한을 "기기 단위"로 걸기 위해 서버에 함께 보냅니다.
+const deviceId = (() => {
+  try {
+    let d = localStorage.getItem("deviceId");
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(d || "")) {
+      d = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("deviceId", d);
+    }
+    return d;
+  } catch { return ""; }
+})();
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
@@ -370,7 +381,7 @@ async function act(btn, label, fn) {
 
 async function api(path, opts = {}) {
   let r;
-  try { r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", "X-Admin-Password": pw } }); }
+  try { r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", "X-Admin-Password": pw, "X-Device-Id": deviceId } }); }
   catch (e) { e.net = true; throw e; }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { if (d.readonly) setRo(true); throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
@@ -392,6 +403,7 @@ async function load() {
     renderRows();
   } catch (e) {
     if (e.net || e.status >= 500) { show(true); showTab("status"); say("서버에 연결할 수 없어 서버 상태 화면을 표시합니다."); Mon.open(); } // 서버 장애 때도 상태는 볼 수 있게
+    else if (e.status === 429 && !$("#panel").hidden) say(e.message); // 이미 로그인된 상태면 시도 제한 안내만 표시하고 로그아웃하지 않음
     else logout(e.message);
   }
 }
