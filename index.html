@@ -545,8 +545,8 @@ const IC = {
   map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
   ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a1 1 0 011 1v2.2a2 2 0 000 3.6V16a1 1 0 01-1 1H4a1 1 0 01-1-1v-2.2a2 2 0 000-3.6V8a1 1 0 011-1z"/><path d="M14.5 7v10" stroke-dasharray="2 2.2"/></svg>',
 };
-function mapErr(img) { // 지도 이미지가 안 뜨면 안내 문구로 바꿈
-  const p = document.createElement("p"); p.className = "mut tkMapHint"; p.textContent = "지도 이미지를 불러오지 못했습니다.";
+function mapErr(img) { // 지도 이미지 실패 시 "지도 준비중"
+  const p = document.createElement("p"); p.className = "mut tkMapHint"; p.textContent = "지도 준비중";
   img.closest("a").replaceWith(p);
 }
 function mineHtml() {
@@ -558,7 +558,7 @@ function mineHtml() {
     <div class="tkCut" aria-hidden="true"></div>
     <div class="tkStub"><div class="tkCell"><span class="tkLab">${IC.pin}상영 반</span><strong class="tkVal">${esc(s.room || "반 미정")}</strong></div><div class="tkCell"><span class="tkLab">${IC.clock}상영 시간</span><strong class="tkVal">${esc(s.start_at || "시간 미정")}</strong></div></div>
   </article>
-  ${mapOk(s.map_url) ? `<section class="tkMap"><span class="tkLab">${IC.map}상영 위치</span><a href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.room || "상영 장소")} 위치 지도 크게 보기"><img src="${esc(s.map_url)}" alt="${esc(s.room || "상영 장소")} 위치 지도" loading="lazy" referrerpolicy="no-referrer" onerror="mapErr(this)"></a><p class="mut tkMapHint">지도를 누르면 크게 볼 수 있어요.</p></section>` : ""}
+  ${mapOk(s.map_url) ? `<section class="tkMap"><span class="tkLab">${IC.map}상영 위치</span><a href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.room || "상영 장소")} 위치 지도 크게 보기"><img src="${esc(s.map_url)}" alt="${esc(s.room || "상영 장소")} 위치 지도" loading="lazy" referrerpolicy="no-referrer" onerror="mapErr(this)"></a><p class="mut tkMapHint">지도를 누르면 크게 볼 수 있어요.</p></section>` : `<section class="tkMap"><span class="tkLab">${IC.map}상영 위치</span><p class="mut tkMapHint">지도 준비중</p></section>`}
   <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 변경하려면 상영작에서 선택해 주세요.</p></div>`;
 }
 function showTab() {
