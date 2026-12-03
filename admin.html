@@ -280,7 +280,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
       <div class="cell"><label for="start_at">상영 시간</label><input id="start_at" placeholder="예: 12/18 5교시" maxlength="50"></div>
       <div class="cell"><label for="capacity">정원</label><input id="capacity" type="number" min="1" max="500" value="30" required></div>
       <div class="cell full"><label for="poster_url">이미지 링크 (https://로 시작)</label><input id="poster_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="posterHint" aria-live="polite"></p></div>
-      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="mapHint" aria-live="polite">학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 '지도 준비중'으로 표시됩니다.</p></div>
+      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"></div>
       <div class="cell full"><label for="description">한 줄 소개</label><textarea id="description" rows="2" maxlength="500"></textarea></div>
       <div class="acts"><button class="solid" id="saveBtn">등록</button><button id="resetBtn" type="button" hidden>수정 취소</button></div>
     </form>
@@ -342,7 +342,6 @@ const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // index.html과 �
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
-const MAP_HINT = "학교 배치도에 상영 장소를 표시한 이미지를 넣어 주세요. 비워 두면 '지도 준비중'으로 표시됩니다.";
 let pw = sessionStorage.getItem("adminPw") || "", data = [], editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
@@ -500,11 +499,11 @@ $("#rows").addEventListener("keydown", (e) => { // 키보드: 아이콘에 포�
   commit();
 });
 
-function resetForm() { editId = null; $("#f").reset(); $("#capacity").value = 30; $("#formTitle").textContent = "영화 등록"; $("#saveBtn").textContent = "등록"; $("#resetBtn").hidden = true; $("#posterHint").textContent = ""; chk++; $("#mapHint").textContent = MAP_HINT; chkM++; refreshCounters(); }
+function resetForm() { editId = null; $("#f").reset(); $("#capacity").value = 30; $("#formTitle").textContent = "영화 등록"; $("#saveBtn").textContent = "등록"; $("#resetBtn").hidden = true; $("#posterHint").textContent = ""; chk++; refreshCounters(); }
 function edit(id) {
   const s = data.find((x) => x.id === id); editId = id;
   FIELDS.forEach((k) => ($("#" + k).value = s[k] ?? ""));
-  $("#formTitle").textContent = "영화 수정"; $("#saveBtn").textContent = "저장"; $("#resetBtn").hidden = false; checkPoster(); checkMap(); refreshCounters();
+  $("#formTitle").textContent = "영화 수정"; $("#saveBtn").textContent = "저장"; $("#resetBtn").hidden = false; checkPoster(); refreshCounters();
   scrollTo({ top: 0, behavior: "smooth" });
 }
 function del(id, btn) {
@@ -526,20 +525,6 @@ $("#f").onsubmit = (e) => {
 };
 $("#resetBtn").onclick = resetForm;
 
-// 지도 이미지 링크 확인 (저장 전에 실제로 불러와지는지 미리 확인)
-let chkM = 0;
-function checkMap() {
-  const u = $("#map_url").value.trim(), box = $("#mapHint"), n = ++chkM;
-  if (!u) { box.textContent = MAP_HINT; return; }
-  if (!/^https:\/\//i.test(u)) { box.textContent = "https:// 로 시작하는 주소만 사용할 수 있습니다."; return; }
-  box.textContent = "이미지 확인 중...";
-  const im = new Image();
-  im.referrerPolicy = "no-referrer";
-  im.onload = () => { if (n === chkM) box.textContent = "지도 이미지를 불러왔습니다."; };
-  im.onerror = () => { if (n === chkM) box.textContent = "이미지를 불러올 수 없습니다. 이미지 파일 자체의 주소(.jpg, .png 등)인지 확인하세요."; };
-  im.src = u;
-}
-$("#map_url").onchange = checkMap;
 
 // 글자 수 표시: 글자 수 제한(maxlength)이 있는 입력칸 라벨 옆에 "현재/최대"를 보여줍니다 (비밀번호·파일 칸은 제외)
 function setupCounters() {
