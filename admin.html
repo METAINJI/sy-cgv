@@ -234,6 +234,21 @@ button.grip:disabled{cursor:default;opacity:.4}
 html.ro button[data-ro]{background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);box-shadow:none;color:var(--mut);cursor:not-allowed;opacity:.6}
 html.ro input[data-ro],html.ro textarea[data-ro]{color:var(--mut);-webkit-text-fill-color:var(--mut);opacity:1;cursor:not-allowed}
 html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
+/* 예매 확정 */
+.item{flex-wrap:wrap}
+.bdg{display:inline-block;margin-left:8px;padding:0 6px;border:1px solid var(--mut);color:var(--mut);font-size:.72rem;font-weight:500;line-height:1.6;white-space:nowrap}
+.bdg.cf{border-color:var(--ok);background:var(--ok);color:#fff}
+.rost{flex:0 0 100%;min-width:0;border-top:1px solid var(--line)}
+button.rostTog{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 4px;text-align:left}
+.rostTog .car{display:inline-block;font-size:.8rem;transition:transform .2s}
+.rostTog[aria-expanded="true"] .car{transform:rotate(180deg)}
+.rl{margin:0 0 8px;padding:0 0 0 4px}
+.rl li{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line);font-size:.9rem}
+.rl .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.rlEmpty{margin:0;padding:0 4px 12px;font-size:.88rem}
+button.txt.unc{color:var(--bad)}
+.rl button.unc{min-height:36px}
+.meta button.unc{align-self:flex-start;min-height:32px;padding:0}
 </style>
 </head>
 <body>
@@ -262,7 +277,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 </nav>
 
 <main>
-  <p class="lead mut">영화 등록과 수정, 반 이름 설정, 예매 명단 내려받기, 학생(학번·이름) 명단 관리를 할 수 있습니다.</p>
+  <p class="lead mut">영화 등록과 수정, 반 이름 설정, 예매 명단 내려받기, 학생(학번·이름) 명단과 예매 확정 현황 관리를 할 수 있습니다.</p>
 
   <form class="login" id="loginForm">
     <input id="pw" type="password" maxlength="100" placeholder="관리자 비밀번호" autocomplete="current-password" aria-label="관리자 비밀번호" required>
@@ -310,6 +325,7 @@ html.ro .cell:has([data-ro]){border-bottom-style:dashed;opacity:.55}
 
     <h2>학생 명단 <span class="mut" id="stCount"></span></h2>
     <p class="note mut">학생이 로그인할 때 여기 등록된 학번과 이름이 같아야 합니다. 공백은 무시됩니다.</p>
+    <p class="note mut" id="stSum"></p>
     <div class="spec"><div class="cell full"><label for="stQ">검색 (학번 또는 이름)</label><input id="stQ" maxlength="30" autocomplete="off"></div></div>
     <ul id="stRows"></ul>
     <button class="block" id="stMore" type="button" hidden></button>
@@ -353,12 +369,12 @@ const deviceId = (() => {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
-let pw = sessionStorage.getItem("adminPw") || "", data = [], editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
+let pw = sessionStorage.getItem("adminPw") || "", data = [], roster = [], openMv = new Set(), editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
 // DB 읽기 전용: 변경 버튼과 입력칸을 모두 잠금 (서버도 막지만 화면에서도 누를 수 없게)
 let ro = false;
-const WSEL = "#f input,#f textarea,#f button,#sf input,#sf button,#stImport,#orderSave,#orderUndo,.item .btns button,.item .grip";
+const WSEL = "#f input,#f textarea,#f button,#sf input,#sf button,#stImport,#orderSave,#orderUndo,.item .btns button,.item .grip,.rl button,.item.st .meta button";
 function lock() {
   document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
   document.querySelectorAll(WSEL).forEach((e) => { if (ro) { e.disabled = true; e.dataset.ro = "1"; } else if (e.dataset.ro) { e.disabled = false; delete e.dataset.ro; } });
@@ -392,7 +408,7 @@ function logout(m = "") { dirty = false; pw = ""; sessionStorage.removeItem("adm
 
 async function load() {
   try {
-    const res = await api("/api/admin/screenings"), fresh = res.screenings; setRo(res.readonly);
+    const res = await api("/api/admin/screenings"), fresh = res.screenings; setRo(res.readonly); roster = res.roster || [];
     saved = fresh.map((s) => s.id); // 서버에 저장된 순서 (되돌리기용)
     if (dirty) { // 순서를 바꾸는 중이면 화면의 순서를 유지
       const pos = new Map(data.map((s, i) => [s.id, i]));
@@ -407,17 +423,24 @@ async function load() {
     else logout(e.message);
   }
 }
+const grp = (id) => { const g = { cf: [], wt: [] }; roster.forEach((r) => { if (r.screening_id === id) g[r.confirmed ? "cf" : "wt"].push(r); }); return g; };
+const rlist = (g) => { // 확정 학생을 먼저, 그다음 미확정 학생
+  const rows = [...g.cf.map((r) => [r, 1]), ...g.wt.map((r) => [r, 0])];
+  if (!rows.length) return `<p class="mut rlEmpty">아직 예매한 학생이 없습니다.</p>`;
+  return `<ul class="rl">${rows.map(([r, c]) => `<li data-sid="${esc(r.student_id)}"><span class="sid mut">${esc(r.student_id)}</span><span class="nm">${esc(r.name)}<span class="bdg${c ? " cf" : ""}">${c ? "확정" : "미확정"}</span></span>${c ? `<button class="txt unc" type="button" data-a="unconfirm">확정 취소</button>` : ""}</li>`).join("")}</ul>`;
+};
 function renderRows() {
   $("#orderBar").hidden = !dirty;
-  $("#rows").innerHTML = data.length ? data.map((s, i) => `<li class="item" data-id="${s.id}">
+  $("#rows").innerHTML = data.length ? data.map((s, i) => { const g = grp(s.id), open = openMv.has(s.id); return `<li class="item" data-id="${s.id}">
     <div class="imain">
       <button class="grip" type="button" aria-label="순서 이동 (끌어서 이동, 키보드는 위/아래 방향키)"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="2" cy="8" r="1.6"/><circle cx="8" cy="8" r="1.6"/><circle cx="2" cy="14" r="1.6"/><circle cx="8" cy="14" r="1.6"/></svg></button>
       <span class="idx mut" aria-hidden="true">${i + 1}</span>
       ${s.poster_url ? `<img class="thumb" src="${esc(s.poster_url)}" alt="" referrerpolicy="no-referrer" onerror="imgErr(this)">` : `<span class="thumb"></span>`}
       <div class="meta"><strong>${esc(s.title)}</strong>
         <span class="mut">${esc([s.room, s.start_at].filter(Boolean).join(", ")) || "반, 시간 미정"}</span>
-        <span class="mut">예매 ${s.reserved}/${s.capacity}명${s.map_url ? " · 지도 등록됨" : ""}</span></div></div>
-    <div class="btns"><button onclick="edit(${s.id})">수정</button><button class="bad" onclick="del(${s.id}, this)">삭제</button></div></li>`).join("")
+        <span class="mut">예매 ${s.reserved}/${s.capacity}명 · 확정 ${g.cf.length}명${s.map_url ? " · 지도 등록됨" : ""}</span></div></div>
+    <div class="btns"><button onclick="edit(${s.id})">수정</button><button class="bad" onclick="del(${s.id}, this)">삭제</button></div>
+    <div class="rost"><button class="txt rostTog" type="button" data-a="tog" aria-expanded="${open}"><span>확정 ${g.cf.length}명 · 미확정 ${g.wt.length}명</span><span class="car" aria-hidden="true">▾</span></button>${open ? rlist(g) : ""}</div></li>`; }).join("")
     : `<li class="item"><div class="imain mut">아직 등록된 영화가 없습니다. 위 양식으로 첫 영화를 등록하세요.</div></li>`;
   lock();
 }
@@ -500,6 +523,30 @@ $("#rows").addEventListener("pointerdown", (e) => {
   addEventListener("pointercancel", endDrag); addEventListener("blur", endDrag);
   li.classList.add("drag"); document.body.classList.add("dragging");
 });
+$("#rows").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-a]"), li = b && b.closest(".item");
+  if (!b || !li) return;
+  const id = Number(li.dataset.id);
+  if (b.dataset.a === "tog") {
+    if (!openMv.delete(id)) openMv.add(id);
+    renderRows();
+    const t = $("#rows").querySelector(`[data-id="${id}"] .rostTog`); if (t) t.focus(); // 다시 그린 뒤에도 키보드 포커스 유지
+  } else if (b.dataset.a === "unconfirm") unconfirm(b.closest("[data-sid]").dataset.sid, b);
+});
+function setConfirmed(sid, v) { // 서버를 다시 읽지 않고 화면의 값만 갱신
+  roster.forEach((r) => { if (r.student_id === sid) r.confirmed = v; });
+  students.forEach((x) => { if (x.student_id === sid) x.confirmed = v; });
+  renderRows(); renderStudents();
+}
+function unconfirm(sid, btn) {
+  const r = roster.find((x) => x.student_id === sid) || students.find((x) => x.student_id === sid) || {};
+  const mv = data.find((m) => m.id === r.screening_id);
+  if (!confirm(`${r.name || sid}(${sid}) 학생의 '${mv ? mv.title : "예매"}' 확정을 취소할까요?\n취소하면 학생이 직접 영화를 변경하거나 예매를 취소할 수 있습니다.`)) return;
+  act(btn, "취소 중...", async () => {
+    await api("/api/admin/reservations/" + encodeURIComponent(sid) + "/unconfirm", { method: "POST" });
+    setConfirmed(sid, 0); say("확정을 취소했습니다.");
+  });
+}
 $("#rows").addEventListener("contextmenu", (e) => { if (e.target.closest(".grip")) e.preventDefault(); }); // 길게 누를 때 메뉴 방지
 $("#rows").addEventListener("keydown", (e) => { // 키보드: 아이콘에 포커스 후 위/아래 방향키
   const g = e.target.closest(".grip");
@@ -520,7 +567,8 @@ function edit(id) {
 }
 function del(id, btn) {
   const s = data.find((x) => x.id === id);
-  if (!confirm(`"${s.title}"을(를) 삭제할까요? 이 영화의 예매 ${s.reserved}건도 함께 삭제됩니다.`)) return;
+  const nc = grp(s.id).cf.length;
+  if (!confirm(`"${s.title}"을(를) 삭제할까요? 이 영화의 예매 ${s.reserved}건${nc ? `(확정 ${nc}건 포함)` : ""}도 함께 삭제됩니다.`)) return;
   act(btn, "삭제 중...", async () => {
     await api("/api/admin/screenings/" + s.id, { method: "DELETE" });
     await load(); say("삭제했습니다.");
@@ -579,10 +627,10 @@ $("#orderUndo").onclick = () => { // 서버를 다시 읽지 않고 저장된 �
 };
 addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
 $("#csvBtn").onclick = () => act($("#csvBtn"), "불러오는 중...", async () => {
-  const { roster } = await api("/api/admin/roster");
+  const rs = (await api("/api/admin/roster")).roster;
   const t = Object.fromEntries(data.map((s) => [s.id, s]));
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = "영화,반,학번,이름\n" + roster.map((r) => [t[r.screening_id]?.title, t[r.screening_id]?.room, r.student_id, r.name].map(q).join(",")).join("\n");
+  const csv = "영화,반,학번,이름,확정\n" + rs.map((r) => [t[r.screening_id]?.title, t[r.screening_id]?.room, r.student_id, r.name, r.confirmed ? "확정" : "미확정"].map(q).join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = "예매명단.csv"; a.click();
 });
@@ -612,11 +660,14 @@ async function loadStudents() {
   try { const d = await api("/api/admin/students"); students = d.students; setRo(d.readonly); renderStudents(); } catch (e) { say(e.message); }
 }
 function renderStudents() {
-  const q = norm($("#stQ").value).toLowerCase();
+  const q = norm($("#stQ").value).toLowerCase(), mt = new Map(data.map((m) => [m.id, m]));
+  const resv = (x) => x.screening_id == null ? `<span class="mut">예매 없음</span>` : `<span>${esc(mt.get(x.screening_id)?.title || "알 수 없는 영화")}<span class="bdg${x.confirmed ? " cf" : ""}">${x.confirmed ? "확정" : "미확정"}</span></span>`;
   const list = q ? students.filter((s) => s.student_id.toLowerCase().includes(q) || norm(s.name).toLowerCase().includes(q)) : students;
   $("#stCount").textContent = (q ? list.length + " / " : "") + students.length + "명";
+  const rv = students.filter((x) => x.screening_id != null).length, cfn = students.filter((x) => x.confirmed).length;
+  $("#stSum").textContent = students.length ? `예매 ${rv}명 (확정 ${cfn}명, 미확정 ${rv - cfn}명) · 미예매 ${students.length - rv}명` : "";
   $("#stRows").innerHTML = list.length ? list.slice(0, stLimit).map((s) => `<li class="item st" data-sid="${esc(s.student_id)}">
-    <div class="imain"><span class="sid mut">${esc(s.student_id)}</span><strong>${esc(s.name)}</strong></div>
+    <div class="imain"><span class="sid mut">${esc(s.student_id)}</span><div class="meta"><strong>${esc(s.name)}</strong>${resv(s)}${s.confirmed ? `<button class="txt unc" type="button" data-a="unconfirm">확정 취소</button>` : ""}</div></div>
     <div class="btns"><button data-a="edit">수정</button><button class="bad" data-a="del">삭제</button></div></li>`).join("")
     : `<li class="item"><div class="imain mut">${students.length ? "검색 결과가 없습니다." : "등록된 학생이 없습니다. CSV로 일괄 등록하거나 위 양식으로 추가하세요."}</div></li>`;
   $("#stMore").hidden = list.length <= stLimit;
@@ -642,6 +693,7 @@ $("#stRows").onclick = (e) => {
   const b = e.target.closest("button[data-a]"), li = e.target.closest("li");
   const s = b && li && students.find((x) => x.student_id === li.dataset.sid);
   if (!s) return;
+  if (b.dataset.a === "unconfirm") return unconfirm(s.student_id, b);
   if (b.dataset.a === "edit") {
     stEditId = s.student_id; $("#stId").value = s.student_id; $("#stName").value = s.name;
     $("#sfTitle").textContent = "학생 수정"; $("#sfSave").textContent = "저장"; $("#sfReset").hidden = false;
