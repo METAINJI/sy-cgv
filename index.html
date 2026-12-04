@@ -303,6 +303,12 @@ html.noscroll{overflow:hidden}
 .roBar{margin:16px 0 0;padding:12px 16px;border:1px dashed var(--mut);font-size:.88rem;font-weight:500;text-align:center}
 .pill.ro:disabled,.cbtn .pill.ro:disabled{border-color:var(--mut);border-style:dashed;background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--mut) 30%,transparent) 5px 6px);color:var(--mut);cursor:not-allowed}
 html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
+/* 예매 확정 */
+.pill.cf:disabled,.cbtn .pill.cf:disabled{border-color:var(--ok);color:var(--ok)}
+.dock.done{border-top-color:var(--ok);color:var(--ok)}
+.tkBadge.cf{background:var(--acc);color:var(--acc-ink)}
+.tkBtn+.tkBtn{margin-top:8px}
+.cfBar{margin:16px 0 0;padding:12px 16px;border:1px solid var(--ok);color:var(--ok);font-size:.88rem;font-weight:500;text-align:center}
 </style>
 </head>
 <body>
@@ -345,7 +351,8 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
 
     <section class="notice" id="lead" aria-label="예매 안내"></section>
 
-    <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소는 할 수 없습니다.</p>
+    <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소·확정은 할 수 없습니다.</p>
+    <p class="cfBar" id="cfBar" role="status" hidden>예매가 확정되었습니다. 변경·취소는 담당자에게 확정 취소를 요청해 주세요.</p>
     <p class="msg" id="msg" role="status"></p>
     <div id="view"></div>
     <div id="mineView" hidden></div>
@@ -392,7 +399,7 @@ const deviceId = (() => {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let token = TEST_MODE ? "test" : localStorage.getItem("token");
-let items = [], mine = null, cur = 0, first = true, sig = "", shown = "", ro = false; // ro: DB 읽기 전용 (예매·변경·취소 잠금)
+let items = [], mine = null, cf = false, cur = 0, first = true, sig = "", shown = "", ro = false; // ro: DB 읽기 전용 (예매·변경·취소 잠금), cf: 예매 확정됨
 let tab = "all"; // all 상영작 / mine 내 예매
 let view = localStorage.getItem("view") === "list" ? "list" : "card";
 const pc = matchMedia("(min-width:720px)"), lay = () => (view === "list" ? "list" : pc.matches ? "grid" : "card"); // 화면 배치
@@ -404,7 +411,7 @@ async function api(path, opts = {}) {
   const r = await fetch(API + path, { ...opts, headers: { "Content-Type": path === "/api/login" ? "text/plain" : "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(TEST_MODE ? { "X-Test-User": testUser } : {}) } });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && token && path !== "/api/login") logout("로그인이 만료되었습니다. 다시 로그인해 주세요.");
-  if (!r.ok) { if (d.readonly) ro = true; throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
+  if (!r.ok) { if (d.readonly) ro = true; if (d.locked) cf = true; throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
   return d;
 }
 const say = (t) => (($("#sheetWrap").classList.contains("open") ? $("#sheetMsg") : token ? $("#msg") : $("#gateMsg")).textContent = t); // 확인창이 열려 있으면 그 안에, 로그인 전이면 로그인 화면에 표시
@@ -419,7 +426,7 @@ function showUser() {
   if (TEST_MODE) say("테스트 모드입니다. 로그인 없이 예매를 시험할 수 있습니다.");
   renderFoot();
 }
-function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; items = []; first = true; tab = "all"; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
+function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; cf = false; items = []; first = true; tab = "all"; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
 
 // 사이트 안내 정보 (비워 두면 그 항목은 표시되지 않음)
 const INFO = { host: "", period: "", contact: "" }; // 주최·운영 / 예매 기간 / 문의
@@ -443,12 +450,12 @@ function renderFoot() {
   } else if (page === "all") {
     const open = items.filter((x) => x.remaining > 0).length, seats = items.reduce((n, x) => n + Math.max(x.remaining, 0), 0);
     tag = "상영작 안내";
-    list = [["상영 현황", loaded ? `${items.length}편 상영 · ${open}편 예매 가능 · 남은 자리 ${seats}석` : ""], ["내 예매", loaded ? (s ? `${s.title} 예매 완료` : "아직 예매 전") : ""], ["주최·운영", INFO.host], ["예매 기간", INFO.period], ["문의", INFO.contact]];
+    list = [["상영 현황", loaded ? `${items.length}편 상영 · ${open}편 예매 가능 · 남은 자리 ${seats}석` : ""], ["내 예매", loaded ? (s ? `${s.title} ${cf ? "예매 확정" : "예매 완료"}` : "아직 예매 전") : ""], ["주최·운영", INFO.host], ["예매 기간", INFO.period], ["문의", INFO.contact]];
     note = "남은 자리는 새로고침하면 최신 상태로 바뀝니다.";
   } else {
     tag = "내 예매 안내";
-    const common = [["변경·취소", "취소는 이 화면에서, 변경은 상영작에서 다른 영화를 선택하면 됩니다."], ["문의", INFO.contact]];
-    list = !loaded ? common : s ? [["상영 반", s.room || "반 미정"], ["상영 시간", s.start_at || "시간 미정"], ...common] : [["예매 상태", "아직 예매한 영화가 없습니다."], ["예매 방법", "상영작에서 영화를 한 편 선택해 주세요."], ["문의", INFO.contact]];
+    const common = [["변경·취소", cf ? "예매가 확정되어 변경·취소할 수 없습니다. 담당자에게 확정 취소를 요청해 주세요." : "확정 전에는 취소는 이 화면에서, 변경은 상영작에서 다른 영화를 선택하면 됩니다."], ["문의", INFO.contact]];
+    list = !loaded ? common : s ? [["예매 상태", cf ? "예매 확정" : "예매 완료 (확정 전)"], ["상영 반", s.room || "반 미정"], ["상영 시간", s.start_at || "시간 미정"], ...common] : [["예매 상태", "아직 예매한 영화가 없습니다."], ["예매 방법", "상영작에서 영화를 한 편 선택해 주세요."], ["문의", INFO.contact]];
   }
   const inner = `<span class="footTag">${tag}</span><p class="footTitle">학기말 영화 상영</p><dl class="footList">${infoRows(list)}</dl>${note ? `<p class="footNote">${note}</p>` : ""}`;
   const body = $("#foot .footBody");
@@ -457,7 +464,7 @@ function renderFoot() {
   footKey = page;
 }
 function renderInfo() {
-  $("#lead").innerHTML = `<h2>예매 안내</h2><dl>${infoRows([["예매 방법", "로그인 후 영화를 한 편 선택합니다."], ["변경·취소", "예매 후 변경·취소가 가능합니다."], ["정원", "정원이 마감되면 예매할 수 없습니다."], ["예매 기간", INFO.period], ["문의", INFO.contact]])}</dl>`;
+  $("#lead").innerHTML = `<h2>예매 안내</h2><dl>${infoRows([["예매 방법", "로그인 후 영화를 한 편 선택합니다."], ["변경·취소", "예매 후 확정 전까지 변경·취소할 수 있습니다."], ["예매 확정", "내 예매에서 확정하면 직접 변경·취소할 수 없습니다."], ["정원", "정원이 마감되면 예매할 수 없습니다."], ["예매 기간", INFO.period], ["문의", INFO.contact]])}</dl>`;
   renderFoot();
 }
 const poster = (s) => s.poster_url
@@ -472,11 +479,12 @@ const mapLink = (s) => (mapOk(s.map_url) ? `<p class="line mapLine"><a class="ma
 function meta(s) {
   const m = mine === s.id, left = Math.max(s.remaining, 0);
   const loc = [s.room, s.start_at].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-  return `${loc ? `<p class="line">${loc}</p>` : ""}${mapLink(s)}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">예매 완료</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
+  return `${loc ? `<p class="line">${loc}</p>` : ""}${mapLink(s)}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">${cf ? "예매 확정" : "예매 완료"}</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
 }
 function btn(s) {
   const m = mine === s.id, full = s.remaining <= 0 && !m;
   if (!token) return `<button class="pill" disabled>로그인 필요</button>`;
+  if (cf) return `<button class="pill cf" disabled>${m ? "예매 확정됨" : "변경 불가"}</button>`; // 확정 후 잠금
   if (ro && !full) return `<button class="pill ro" disabled>${m ? "예매 취소" : mine !== null ? "이 영화로 변경" : "예매하기"}</button>`; // 읽기 전용: 누를 수 없음
   if (m) return `<button class="pill bad" onclick="askCancel(this)">예매 취소</button>`;
   return `<button class="pill" ${full ? "disabled" : ""} onclick="ask(${s.id}, this)">${full ? "매진" : mine !== null ? "이 영화로 변경" : "예매하기"}</button>`;
@@ -484,7 +492,7 @@ function btn(s) {
 const desc = (s) => (s.description ? `<p class="desc">${esc(s.description)}</p>` : "");
 
 // 카드형 (가운데 포커스)
-const tagHtml = (s) => { const [k, t] = mine === s.id ? ["ok", "예매 완료"] : s.remaining <= 0 ? ["out", "매진"] : s.remaining <= LOW ? ["low", "마감 임박"] : ["open", "예매 가능"]; return `<span class="tag ${k}">${t}</span>`; }; // 상태 배지
+const tagHtml = (s) => { const [k, t] = mine === s.id ? ["ok", cf ? "예매 확정" : "예매 완료"] : s.remaining <= 0 ? ["out", "매진"] : s.remaining <= LOW ? ["low", "마감 임박"] : ["open", "예매 가능"]; return `<span class="tag ${k}">${t}</span>`; }; // 상태 배지
 function slide(s, i) {
   return `<li class="slide${i === cur ? " on" : ""}" data-i="${i}" style="--i:${Math.min(i, 6)}">
     <button class="poster${canPick(s) ? "" : " off"}" type="button" onclick="tapPoster(${i}, this)" aria-label="${esc(s.title)} 선택">
@@ -591,7 +599,7 @@ document.addEventListener("click", (e) => {
 });
 
 // 하단 고정 예매 바 (가운데 영화 기준)
-const dockState = (s) => (!token || ro ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
+const dockState = (s) => (!token ? "off" : cf ? (mine === s.id ? "done" : "off") : ro ? "off" : mine === s.id ? "cancel" : s.remaining <= 0 ? "off" : "primary");
 function dock(force) {
   const el = $("#dock"), s = tab === "all" && lay() === "card" ? items[cur] : null;
   el.hidden = !s;
@@ -637,11 +645,13 @@ function mineHtml() {
   const s = items.find((x) => x.id === mine);
   if (!s) return `<div class="mineEmpty">${IC.ticket}<p class="mTtl">아직 예매한 영화가 없습니다</p><p class="mSub">상영작에서 보고 싶은 영화를 한 편 골라 주세요.</p><div class="cbtn mineGo"><button class="pill" type="button" onclick="setTab('all')">상영작 보러 가기</button></div></div>`;
   return `<div class="tkWrap"><article class="ticket">
-    <div class="tkMain"><span class="tkBadge">${IC.check}예매 완료</span><div class="tkPoster">${poster(s)}</div><h2 class="tkTitle">${esc(s.title)}</h2>${s.description ? `<p class="tkDesc">${esc(s.description)}</p>` : ""}</div>
+    <div class="tkMain"><span class="tkBadge${cf ? " cf" : ""}">${IC.check}${cf ? "예매 확정" : "예매 완료"}</span><div class="tkPoster">${poster(s)}</div><h2 class="tkTitle">${esc(s.title)}</h2>${s.description ? `<p class="tkDesc">${esc(s.description)}</p>` : ""}</div>
     <div class="tkCut" aria-hidden="true"></div>
     <div class="tkStub"><div class="tkCell"><span class="tkLab">${IC.pin}상영 반</span><strong class="tkVal">${esc(s.room || "반 미정")}</strong></div><div class="tkCell"><span class="tkLab">${IC.clock}상영 시간</span><strong class="tkVal">${esc(s.start_at || "시간 미정")}</strong></div><div class="tkCell tkMapCell">${mapCell(s)}</div></div>
   </article>
-  <div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">다른 영화로 변경하려면 상영작에서 선택해 주세요.</p></div>`;
+  ${cf
+    ? `<div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">예매가 확정되어 변경·취소할 수 없습니다. 바꿔야 한다면 담당자에게 확정 취소를 요청해 주세요.</p>`
+    : `<div class="cbtn tkBtn">${cfBtn()}</div><div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">확정하기 전까지는 취소할 수 있고, 변경은 상영작에서 다른 영화를 선택하면 됩니다. 확정하면 직접 바꿀 수 없습니다.</p>`}</div>`;
 }
 function showTab() {
   const m = tab === "mine";
@@ -652,7 +662,8 @@ function setTab(t) { if (t === tab) return; tab = t; sig = ""; shown = ""; draw(
 
 function draw() {
   document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
-  const s = JSON.stringify([items, mine, lay(), !!token, ro, tab]);
+  $("#cfBar").hidden = !(cf && tab === "all");
+  const s = JSON.stringify([items, mine, cf, lay(), !!token, ro, tab]);
   if (s === sig) return;
   sig = s;
   showTab(); renderFoot();
@@ -661,7 +672,7 @@ function draw() {
   dock(true); bgSync();
 }
 function apply(d) {
-  items = d.screenings; mine = d.mine; ro = !!d.readonly;
+  items = d.screenings; mine = d.mine; cf = !!d.confirmed; ro = !!d.readonly;
   if (first) { first = false; cur = Math.max(items.findIndex((s) => s.id === mine), 0); } // 처음엔 내 예매 영화를 가운데로
   draw();
 }
@@ -688,11 +699,12 @@ const bump = (id, n) => { const t = items.find((x) => x.id === id); if (t) t.rem
 let sheetFrom = null;
 function openSheet(type, id, from) {
   const s = items.find((x) => x.id === id), prev = items.find((x) => x.id === mine);
-  if (!s || busy || ro) return;
+  if (!s || busy || ro || cf) return;
   const C = {
     reserve: ["이 영화를 예매하시겠습니까?", "예매하기", "예매 중...", "예매가 완료되었습니다."],
     change: [`'${prev ? prev.title : ""}' 예매가 이 영화로 변경됩니다.`, "이 영화로 변경", "변경 중...", "예매가 변경되었습니다."],
     cancel: ["예매를 취소하시겠습니까?", "예매 취소", "취소 중...", "예매가 취소되었습니다."],
+    confirm: ["예매를 확정하시겠습니까? 확정하면 직접 변경·취소할 수 없고, 관리자가 확정을 취소해야만 바꿀 수 있습니다.", "예매 확정", "확정 중...", "예매가 확정되었습니다."],
   }[type];
   sheetFrom = from;
   $("#sheetQ").textContent = C[0];
@@ -706,16 +718,17 @@ function openSheet(type, id, from) {
     let sold = false;
     await act(ok, C[2], async () => {
       try {
-        if (type === "cancel") { await api("/api/reserve", { method: "DELETE" }); bump(mine, 1); mine = null; }
+        if (type === "confirm") { await api("/api/reserve/confirm", { method: "POST", body: JSON.stringify({ screeningId: id }) }); cf = true; }
+        else if (type === "cancel") { await api("/api/reserve", { method: "DELETE" }); bump(mine, 1); mine = null; }
         else { await api("/api/reserve", { method: "POST", body: JSON.stringify({ screeningId: id }) }); bump(mine, 1); bump(id, -1); mine = id; }
-      } catch (e) { if (e.status === 409) { sold = true; s.remaining = 0; } throw e; } // 매진이면 화면에도 매진 표시
+      } catch (e) { if (type !== "confirm" && e.status === 409 && !cf) { sold = true; s.remaining = 0; } throw e; } // 매진이면 화면에도 매진 표시 (확정 잠금·확정 실패는 제외)
       $("#sheetDone").innerHTML = `<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 9" pathLength="1"/></svg><p>${C[3]}</p>`;
       $("#sheetDone").classList.add("on");
       await new Promise((r) => setTimeout(r, 900));
       closeSheet(true);
       say(C[3]);
     }, true);
-    if (sold) ok.disabled = true;
+    if (sold || (type !== "confirm" && cf)) ok.disabled = true;
   };
   $("main").inert = true; $("#dock").inert = true;
   document.documentElement.classList.add("noscroll");
@@ -750,10 +763,12 @@ function closeSheet(force) {
   });
 }
 const ask = (id, el) => openSheet(mine !== null ? "change" : "reserve", id, el);
-const canPick = (s) => !!token && !ro && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
+const canPick = (s) => !!token && !ro && !cf && mine !== s.id && s.remaining > 0; // 예매·변경 가능한 영화만
 function pick(id, el) { const s = items.find((x) => x.id === id); if (s && canPick(s)) ask(id, el); }
 function tapPoster(i, el) { if (i !== cur) return go(i); pick(items[i].id, el); } // 캐러셀: 옆 영화는 가운데로, 가운데 영화는 예매 창
 const askCancel = (el) => openSheet("cancel", mine, el);
+const askConfirm = (el) => openSheet("confirm", mine, el);
+const cfBtn = () => (ro ? `<button class="pill ro" disabled>예매 확정</button>` : `<button class="pill" onclick="askConfirm(this)">예매 확정</button>`);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 // 화면 모드 (기기 설정 / 라이트 / 다크)
@@ -791,7 +806,7 @@ $("#loginForm").onsubmit = (e) => {
 };
 $("#logoutBtn").onclick = () => {
   if (!TEST_MODE) return logout();
-  testUser = newId(); localStorage.setItem("testUser", testUser); mine = null; showUser(); sig = ""; draw(); // 새 학생인 척 전환
+  testUser = newId(); localStorage.setItem("testUser", testUser); mine = null; cf = false; showUser(); sig = ""; draw(); // 새 학생인 척 전환
 };
 pc.addEventListener("change", () => { sig = ""; draw(); }); // 창 크기에 따라 배치 전환
 renderInfo(); $("#view").innerHTML = skel();
