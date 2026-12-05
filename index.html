@@ -308,6 +308,9 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
 .dock.done{border-top-color:var(--ok);color:var(--ok)}
 .tkBadge.cf{background:var(--acc);color:var(--acc-ink)}
 .tkBtn+.tkBtn{margin-top:8px}
+.pendBar{margin:16px 0 0;padding:12px 16px;border:1px solid var(--warn);color:var(--warn);font-size:.88rem;font-weight:500;text-align:center}
+.pendBar .txt{min-height:0;padding:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sheetDone p+p{color:var(--mut);font-size:.88rem;font-weight:400}
 .cfBar{margin:16px 0 0;padding:12px 16px;border:1px solid var(--ok);color:var(--ok);font-size:.88rem;font-weight:500;text-align:center}
 </style>
 </head>
@@ -352,6 +355,7 @@ html.ro .poster.off,html.ro .gp.off,html.ro .thBtn.off{cursor:not-allowed}
     <section class="notice" id="lead" aria-label="예매 안내"></section>
 
     <p class="roBar" id="roBar" role="status" hidden>현재 읽기 전용 상태입니다. 영화와 예매 현황은 볼 수 있지만 예매·변경·취소·확정은 할 수 없습니다.</p>
+    <p class="pendBar" id="pendBar" role="status" hidden>예매가 아직 확정되지 않았습니다. <button class="txt" type="button" onclick="setTab('mine')">내 예매</button>에서 예매를 확정해 주세요.</p>
     <p class="cfBar" id="cfBar" role="status" hidden>예매가 확정되었습니다. 변경·취소는 담당자에게 확정 취소를 요청해 주세요.</p>
     <p class="msg" id="msg" role="status"></p>
     <div id="view"></div>
@@ -663,6 +667,7 @@ function setTab(t) { if (t === tab) return; tab = t; sig = ""; shown = ""; draw(
 function draw() {
   document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
   $("#cfBar").hidden = !(cf && tab === "all");
+  $("#pendBar").hidden = !(mine !== null && !cf && tab === "all");
   const s = JSON.stringify([items, mine, cf, lay(), !!token, ro, tab]);
   if (s === sig) return;
   sig = s;
@@ -707,6 +712,7 @@ function openSheet(type, id, from) {
     confirm: ["예매를 확정하시겠습니까? 확정하면 직접 변경·취소할 수 없고, 관리자가 확정을 취소해야만 바꿀 수 있습니다.", "예매 확정", "확정 중...", "예매가 확정되었습니다."],
   }[type];
   sheetFrom = from;
+  const hint = type === "reserve" || type === "change" ? "내 예매에서 예매를 확정해 주세요." : "";
   $("#sheetQ").textContent = C[0];
   $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
   $("#sheetMap").innerHTML = mapCell(s);
@@ -722,11 +728,11 @@ function openSheet(type, id, from) {
         else if (type === "cancel") { await api("/api/reserve", { method: "DELETE" }); bump(mine, 1); mine = null; }
         else { await api("/api/reserve", { method: "POST", body: JSON.stringify({ screeningId: id }) }); bump(mine, 1); bump(id, -1); mine = id; }
       } catch (e) { if (type !== "confirm" && e.status === 409 && !cf) { sold = true; s.remaining = 0; } throw e; } // 매진이면 화면에도 매진 표시 (확정 잠금·확정 실패는 제외)
-      $("#sheetDone").innerHTML = `<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 9" pathLength="1"/></svg><p>${C[3]}</p>`;
+      $("#sheetDone").innerHTML = `<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 9" pathLength="1"/></svg><p>${C[3]}</p>${hint ? `<p>${hint}</p>` : ""}`;
       $("#sheetDone").classList.add("on");
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, hint ? 1600 : 900));
       closeSheet(true);
-      say(C[3]);
+      say(hint ? C[3] + " " + hint : C[3]);
     }, true);
     if (sold || (type !== "confirm" && cf)) ok.disabled = true;
   };
