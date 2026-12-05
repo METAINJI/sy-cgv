@@ -214,9 +214,9 @@ html.noscroll{overflow:hidden}
 @media (hover:hover){.tab:hover:not([aria-selected="true"]){color:var(--ink)}}
 /* 내 예매: 티켓 모양 카드 (위: 포스터·제목 / 점선 절취선 / 아래: 상영 반·시간) */
 .tkWrap{max-width:420px;margin:28px auto 0}
-.ticket{position:relative;display:flex;flex-direction:column;background:var(--hl);border:1px solid var(--line);box-shadow:inset 0 5px 0 var(--acc);animation:tkIn .4s ease-out}
+.ticket{position:relative;display:flex;flex-direction:column;animation:tkIn .4s ease-out}
 @keyframes tkIn{from{opacity:0;transform:translateY(10px)}}
-.tkMain{display:grid;justify-items:center;padding:32px 22px 26px;text-align:center;grid-template-areas:"badge" "poster" "title" "desc"}
+.tkMain{display:grid;justify-items:center;padding:32px 22px 26px;text-align:center;grid-template-areas:"badge" "poster" "title" "desc";background:var(--hl);border:1px solid var(--line);border-top:5px solid var(--acc);border-bottom:0;mask-image:radial-gradient(circle at 0 100%,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 100%,#0000 11px,#000 11.5px);-webkit-mask-image:radial-gradient(circle at 0 100%,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 100%,#0000 11px,#000 11.5px);mask-composite:intersect;-webkit-mask-composite:source-in}
 .tkBadge{grid-area:badge;display:inline-flex;align-items:center;gap:6px;margin:0 0 18px;padding:2px 12px 2px 9px;border:1px solid var(--acc);color:var(--acc);font-size:.8rem;font-weight:700;line-height:1.7}
 .tkBadge svg,.tkLab svg{width:14px;height:14px;flex:none}
 .tkPoster{grid-area:poster;width:clamp(150px,46vw,210px);aspect-ratio:2/3;overflow:hidden;background:var(--ph)}
@@ -224,11 +224,11 @@ html.noscroll{overflow:hidden}
 .tkTitle{grid-area:title;margin:22px 0 0;font-size:clamp(1.35rem,6vw,1.7rem);font-weight:700;line-height:1.35}
 .tkDesc{grid-area:desc;margin:8px 0 0;color:var(--mut);font-size:.9rem;line-height:1.65}
 /* 절취선: 점선 + 양옆의 둥근 홈 (홈은 원의 안쪽 절반만 보이게 잘라서 그림) */
-.tkCut{position:relative;height:2px;margin:-1px 0;background:repeating-linear-gradient(90deg,var(--line) 0 7px,transparent 7px 14px)}
-.tkCut::before,.tkCut::after{content:"";position:absolute;top:-10px;box-sizing:border-box;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;background:var(--bg)}
-.tkCut::before{left:-12px;clip-path:inset(0 0 0 50%)}
-.tkCut::after{right:-12px;clip-path:inset(0 50% 0 0)}
-.tkStub{display:grid;grid-template-columns:1fr 1fr}
+.tkCut{position:relative;height:2px;margin:-1px 0;background:repeating-linear-gradient(90deg,var(--line) 0 7px,transparent 7px 14px) 11px 0/calc(100% - 22px) 100% no-repeat}
+.tkCut::before,.tkCut::after{content:"";position:absolute;top:-10px;box-sizing:border-box;width:22px;height:22px;border:1px solid var(--line);border-radius:50%}
+.tkCut::before{left:-11px;clip-path:inset(0 0 0 50%)}
+.tkCut::after{right:-11px;clip-path:inset(0 50% 0 0)}
+.tkStub{display:grid;grid-template-columns:1fr 1fr;background:var(--hl);border:1px solid var(--line);border-top:0;mask-image:radial-gradient(circle at 0 0,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 0,#0000 11px,#000 11.5px);-webkit-mask-image:radial-gradient(circle at 0 0,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 0,#0000 11px,#000 11.5px);mask-composite:intersect;-webkit-mask-composite:source-in}
 .tkCell{min-width:0;padding:24px 14px 26px;text-align:center}
 .tkCell+.tkCell{border-left:1px solid var(--line)}
 .tkLab{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-size:.78rem;letter-spacing:.04em}
@@ -264,14 +264,16 @@ html.noscroll{overflow:hidden}
   .tkWrap{max-width:860px;margin-top:40px}
   .ticket{flex-direction:row}
   .tkMain{flex:1;min-width:0;padding:36px 38px;justify-items:start;text-align:left;column-gap:36px;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"poster badge" "poster title" "poster desc"}
+  .tkMain{border-right:0;border-bottom:1px solid var(--line);mask-image:radial-gradient(circle at 100% 0,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 100%,#0000 11px,#000 11.5px);-webkit-mask-image:radial-gradient(circle at 100% 0,#0000 11px,#000 11.5px),radial-gradient(circle at 100% 100%,#0000 11px,#000 11.5px);mask-composite:intersect;-webkit-mask-composite:source-in}
+  .tkStub{border-left:0;border-top:5px solid var(--acc);mask-image:radial-gradient(circle at 0 0,#0000 11px,#000 11.5px),radial-gradient(circle at 0 100%,#0000 11px,#000 11.5px);-webkit-mask-image:radial-gradient(circle at 0 0,#0000 11px,#000 11.5px),radial-gradient(circle at 0 100%,#0000 11px,#000 11.5px);mask-composite:intersect;-webkit-mask-composite:source-in}
   .tkPoster{width:clamp(180px,22vw,230px)}
   .tkBadge{margin:0}
   .tkTitle{margin-top:18px;font-size:clamp(1.7rem,3vw,2.2rem)}
   .tkDesc{font-size:.95rem}
-  .tkCut{width:2px;height:auto;margin:0 -1px;background:repeating-linear-gradient(180deg,var(--line) 0 7px,transparent 7px 14px)}
+  .tkCut{width:2px;height:auto;margin:0 -1px;background:repeating-linear-gradient(180deg,var(--line) 0 7px,transparent 7px 14px) 0 11px/100% calc(100% - 22px) no-repeat}
   .tkCut::before,.tkCut::after{left:-10px;right:auto}
-  .tkCut::before{top:-12px;clip-path:inset(50% 0 0 0)}
-  .tkCut::after{top:auto;bottom:-12px;clip-path:inset(0 0 50% 0)}
+  .tkCut::before{top:-11px;clip-path:inset(50% 0 0 0)}
+  .tkCut::after{top:auto;bottom:-11px;clip-path:inset(0 0 50% 0)}
   .tkStub{flex:0 0 clamp(210px,26%,270px);grid-template-columns:1fr;align-content:center}
   .tkCell{padding:28px 26px;text-align:left}
   .tkCell+.tkCell{border-left:0;border-top:1px solid var(--line)}
