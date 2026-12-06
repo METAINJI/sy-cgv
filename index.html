@@ -414,7 +414,7 @@ const CHEV = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"
 
 // 서버 통신
 async function api(path, opts = {}) {
-  const r = await fetch(API + path, { ...opts, headers: { "Content-Type": path === "/api/login" ? "text/plain" : "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(TEST_MODE ? { "X-Test-User": testUser } : {}) } });
+  const r = await fetch(API + path, { ...opts, signal: AbortSignal.timeout(20000), headers: { "Content-Type": path === "/api/login" ? "text/plain" : "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(TEST_MODE ? { "X-Test-User": testUser } : {}) } }).catch(() => { throw new Error("서버 응답이 없습니다. 잠시 후 다시 시도해 주세요."); });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && token && path !== "/api/login") logout("로그인이 만료되었습니다. 다시 로그인해 주세요.");
   if (!r.ok) { if (d.readonly) ro = true; if (d.locked) cf = true; throw Object.assign(new Error(d.error || "오류가 발생했습니다."), { status: r.status }); }
@@ -432,7 +432,8 @@ function showUser() {
   if (TEST_MODE) say("테스트 모드입니다. 로그인 없이 예매를 시험할 수 있습니다.");
   renderFoot();
 }
-function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; cf = false; items = []; first = true; tab = "all"; $("#loginForm").reset(); showUser(); sig = ""; draw(); say(m); }
+function resetLoginBtn() { const b = $("#loginForm button"); b.disabled = false; b.classList.remove("wait"); b.textContent = "로그인"; } //로그인 버튼 초기화
+function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; cf = false; items = []; first = true; tab = "all"; $("#loginForm").reset(); resetLoginBtn(); showUser(); sig = ""; draw(); say(m); }
 
 // 사이트 안내 정보 (비워 두면 그 항목은 표시되지 않음)
 const INFO = { host: "", period: "", contact: "" }; // 주최·운영 / 예매 기간 / 문의
@@ -690,7 +691,7 @@ async function act(btn, label, fn, keep) {
   if (busy) return;
   busy = true;
   const old = btn.textContent;
-  document.querySelectorAll(".pill").forEach((b) => (b.disabled = true));
+  document.querySelectorAll(".pill").forEach((b) => (b.disabled = b === btn || !b.closest("#loginForm")));
   btn.textContent = label; btn.classList.add("wait");
   let ok = true;
   try { await fn(); } catch (e) { ok = false; say(e.message); }
