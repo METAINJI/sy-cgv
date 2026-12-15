@@ -45,13 +45,19 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
 /* 안내 영역 */
 .nf{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:68px;text-align:center}
-.code{margin:0;color:var(--ink);font-size:4rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.code{position:relative;display:inline-block;margin:0 0 8px;color:var(--ink);font-size:clamp(7rem,34vw,13rem);font-weight:700;letter-spacing:-.04em;line-height:1;user-select:none;animation:gm 3.2s steps(1,end) infinite}
+.code::before,.code::after{content:attr(data-t);position:absolute;inset:0}
+.code::before{color:var(--acc);transform:translate(-6px,0);clip-path:inset(14% 0 62% 0);animation:g1 3.2s steps(1,end) infinite}
+.code::after{color:var(--bad);transform:translate(6px,0);clip-path:inset(58% 0 18% 0);animation:g2 3.2s steps(1,end) infinite}
+@keyframes gm{0%,70%,80%,100%{transform:none}72%{transform:translate(3px,0) skewX(-4deg)}75%{transform:translate(-3px,0)}77%{transform:translate(2px,0) skewX(3deg)}}
+@keyframes g1{0%,100%{clip-path:inset(14% 0 62% 0);transform:translate(-6px,0)}70%{clip-path:inset(4% 0 80% 0);transform:translate(-14px,0)}73%{clip-path:inset(40% 0 38% 0);transform:translate(10px,0)}76%{clip-path:inset(70% 0 8% 0);transform:translate(-9px,0)}79%{clip-path:inset(22% 0 55% 0);transform:translate(-6px,0)}}
+@keyframes g2{0%,100%{clip-path:inset(58% 0 18% 0);transform:translate(6px,0)}71%{clip-path:inset(80% 0 4% 0);transform:translate(12px,0)}74%{clip-path:inset(8% 0 76% 0);transform:translate(-10px,0)}77%{clip-path:inset(46% 0 32% 0);transform:translate(9px,0)}80%{clip-path:inset(62% 0 14% 0);transform:translate(6px,0)}}
 .nf h2{margin:16px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
 .nf p{margin:8px 0 0;color:var(--mut);font-size:.9rem}
 /* 버튼 호버: 왼쪽에서 오른쪽으로 색이 슬라이드 (색은 --fill 하나로 바꿀 수 있음) */
 .home,.themeMenu button{--fill:var(--ink);--fill-ink:var(--bg);position:relative;isolation:isolate;overflow:hidden;transition:color .2s,border-color .2s}
 .home::before,.themeMenu button::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-.home{display:block;width:max-content;min-height:48px;margin:32px auto 0;padding:0 20px;border:1px solid var(--line);color:var(--ink);font-size:.92rem;font-weight:500;line-height:46px;text-decoration:none;transition:color .2s,border-color .2s,transform .12s}
+.home{--fill:var(--acc);--fill-ink:var(--acc-ink);display:block;width:min(100%,360px);height:52px;margin:32px auto 0;padding:0 20px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:.92rem;font-weight:500;line-height:50px;text-align:center;text-decoration:none;transition:color .2s,border-color .2s,transform .12s}
 .home:active{transform:scale(.97)}
 @media (min-width:720px){body{max-width:1200px;--m:32px}}
 @media (hover:hover){
@@ -85,7 +91,7 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
   </header>
 
   <section class="nf">
-    <p class="code" aria-hidden="true">404</p>
+    <p class="code" data-t="404" aria-hidden="true">404</p>
     <h2>요청하신 페이지가 존재하지 않습니다</h2>
     <p>주소가 잘못되었거나 페이지가 이동·삭제되었을 수 있습니다.</p>
     <a class="home" href="./">홈으로 돌아가기</a>
