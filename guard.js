@@ -4,7 +4,7 @@
   if (["localhost", "127.0.0.1", ""].includes(location.hostname)) return; // 내 PC 개발 중에는 꺼 둠
 
   const root = document.documentElement;
-  const touch = matchMedia("(pointer:coarse)").matches; // 모바일은 창 크기 비교가 부정확해 제외
+  const touch = matchMedia("(hover:none)").matches && navigator.maxTouchPoints > 0; // 폰·태블릿은 제외 (터치 노트북은 포함)
   const STYLE = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#fff);color:var(--ink,#111827);font:16px/1.65 var(--font,system-ui,sans-serif);text-align:center;word-break:keep-all";
   let open = false, box = null, hit = false;
 
@@ -31,12 +31,17 @@
     if (document.body && document.body.inert !== open) document.body.inert = open;
   }
 
+  // 디버거 감지: 개발자 도구가 열려 있으면 debugger 문에서 멈춰 시간이 오래 걸림 (크기·콘솔로 못 잡을 때 사용)
+  const dbg = new Function("debugger");
+  function paused() { const t = performance.now(); dbg(); return performance.now() - t > 100; }
+
   function check() {
+    if (document.hidden) return;
     hit = false;
     if (!touch) { console.log(probe); console.clear(); }
     // 창 크기: 한쪽 축만 크게 줄었을 때만 도구가 붙은 것으로 판단 (브라우저 확대는 두 축이 함께 줄어 제외)
-    const w = outerWidth - innerWidth > 200, h = outerHeight - innerHeight > 200;
-    const next = hit || (!touch && w !== h);
+    const w = outerWidth - innerWidth > 160, h = outerHeight - innerHeight > 160;
+    const next = hit || (!touch && w !== h) || (!touch && paused());
     if (next !== open) { open = next; render(); }
   }
 
