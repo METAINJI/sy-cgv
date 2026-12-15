@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="/sy-cgv/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" id="themeColor" content="#ffffff">
+<title>페이지를 찾을 수 없습니다</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script>try{var m=localStorage.getItem("theme"),t=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.getElementById("themeColor").content=t==="dark"?"#111827":"#ffffff"}catch(e){}</script>
+<style>
+@font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/NanumSquareRoundR.woff2") format("woff2")}
+@font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/NanumSquareRoundB.woff2") format("woff2")}
+:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc-ink:#fff;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--acc:#818cf8;--acc-ink:#0b1020}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);word-break:keep-all;overflow-wrap:break-word}
+main{width:100%;max-width:360px;text-align:center}
+.code{margin:0;color:var(--acc);font-size:4rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+h1{margin:16px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
+p{margin:8px 0 0;color:var(--mut);font-size:.9rem}
+.home{display:block;margin:32px auto 0;min-height:48px;padding:0 20px;border:1px solid var(--line);color:var(--ink);font-size:.92rem;font-weight:500;line-height:46px;text-decoration:none;transition:background-color .2s,color .2s,border-color .2s}
+.home:hover,.home:focus-visible{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);outline:none}
+</style>
+</head>
+<body>
+<main>
+  <p class="code" aria-hidden="true">404</p>
+  <h1>요청하신 페이지가 존재하지 않습니다</h1>
+  <p>주소가 잘못되었거나 페이지가 이동·삭제되었을 수 있습니다.</p>
+  <a class="home" href="./">홈으로 돌아가기</a>
+</main>
+</body>
+</html>
