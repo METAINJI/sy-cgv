@@ -8,29 +8,126 @@
 <meta name="theme-color" id="themeColor" content="#ffffff">
 <title>페이지를 찾을 수 없습니다</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/NanumSquareRoundR.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/NanumSquareRoundB.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var m=localStorage.getItem("theme"),t=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.getElementById("themeColor").content=t==="dark"?"#111827":"#ffffff"}catch(e){}</script>
 <style>
 @font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:400;font-display:swap;src:url("fonts/NanumSquareRoundR.woff2") format("woff2")}
 @font-face{font-family:"NanumSquareRound";font-style:normal;font-weight:700;font-display:swap;src:url("fonts/NanumSquareRoundB.woff2") format("woff2")}
-:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc-ink:#fff;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--acc:#818cf8;--acc-ink:#0b1020}
+:root{color-scheme:light;--bg:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--acc:#4f46e5;--acc-ink:#fff;--dot:rgba(17,24,39,.14);--m:20px;--font:"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111827;--ink:#e7e8ea;--mut:#9aa0a8;--line:#272a30;--acc:#818cf8;--acc-ink:#0b1020;--dot:rgba(231,232,234,.11)}
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);word-break:keep-all;overflow-wrap:break-word}
-main{width:100%;max-width:360px;text-align:center}
-.code{margin:0;color:var(--acc);font-size:4rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-h1{margin:16px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
-p{margin:8px 0 0;color:var(--mut);font-size:.9rem}
-.home{display:block;margin:32px auto 0;min-height:48px;padding:0 20px;border:1px solid var(--line);color:var(--ink);font-size:.92rem;font-weight:500;line-height:46px;text-decoration:none;transition:background-color .2s,color .2s,border-color .2s}
-.home:hover,.home:focus-visible{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);outline:none}
+[hidden]{display:none!important}
+body{max-width:1000px;margin:0 auto;padding:0 max(var(--m),env(safe-area-inset-right)) 0 max(var(--m),env(safe-area-inset-left));background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);word-break:keep-all;overflow-wrap:break-word}
+main{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+/* 배경 점 무늬 + 클릭 효과 */
+.bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
+.bgDots,.bgLit{position:absolute;inset:-24px 0}
+.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
+.lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
+/* 상단 */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:68px}
+h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.logo{display:flex;align-items:center}
+.logo img{display:block;height:44px;width:auto;max-width:100%}
+@media (max-width:520px){.logo img{height:38px}}
+.txt{min-height:44px;padding:0 4px;border:0;background:none;color:var(--mut);font:inherit;font-size:.88rem;white-space:nowrap;cursor:pointer;transition:color .2s}
+.txt:hover{color:var(--ink)}
+#themeBtn svg{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.topR{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 4px}
+.theme{position:relative}
+.theme>button{display:grid;place-items:center;width:44px;padding:0}
+.themeMenu{position:absolute;right:0;top:100%;z-index:30;min-width:140px;border:1px solid var(--line);background:var(--bg);transform-origin:100% 0;animation:pop .16s ease-out}
+.themeMenu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 16px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;font-size:.88rem;text-align:left;white-space:nowrap;cursor:pointer}
+.themeMenu button+button{border-top:1px solid var(--line)}
+.themeMenu button[aria-pressed="true"]::after{content:"✓"}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+/* 안내 영역 */
+.nf{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:68px;text-align:center}
+.code{margin:0;color:var(--ink);font-size:4rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.nf h2{margin:16px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
+.nf p{margin:8px 0 0;color:var(--mut);font-size:.9rem}
+/* 버튼 호버: 왼쪽에서 오른쪽으로 색이 슬라이드 (색은 --fill 하나로 바꿀 수 있음) */
+.home,.themeMenu button{--fill:var(--ink);--fill-ink:var(--bg);position:relative;isolation:isolate;overflow:hidden;transition:color .2s,border-color .2s}
+.home::before,.themeMenu button::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.home{display:block;width:max-content;min-height:48px;margin:32px auto 0;padding:0 20px;border:1px solid var(--line);color:var(--ink);font-size:.92rem;font-weight:500;line-height:46px;text-decoration:none;transition:color .2s,border-color .2s,transform .12s}
+.home:active{transform:scale(.97)}
+@media (min-width:720px){body{max-width:1200px;--m:32px}}
+@media (hover:hover){
+  .home:hover,.themeMenu button:hover{color:var(--fill-ink)}
+  .home:hover::before,.themeMenu button:hover::before{transform:scaleX(1);transform-origin:left center}
+  .home:hover{border-color:var(--fill)}
+  #themeBtn:hover svg{transform:rotate(180deg)}
+}
+@media (hover:none){ /* 터치 화면: 누르는 동안 같은 슬라이드로 반응 */
+  .home:active::before{transform:scaleX(1);transform-origin:left center;transition-duration:.25s}
+  .home:active{color:var(--fill-ink);border-color:var(--fill)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="bgFx" aria-hidden="true"><div class="bgDots"></div><div class="bgLit"></div></div>
 <main>
-  <p class="code" aria-hidden="true">404</p>
-  <h1>요청하신 페이지가 존재하지 않습니다</h1>
-  <p>주소가 잘못되었거나 페이지가 이동·삭제되었을 수 있습니다.</p>
-  <a class="home" href="./">홈으로 돌아가기</a>
+  <header class="top">
+    <h1 class="logo"><img src="logo.svg" alt="학기말 영화 상영" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
+    <div class="topR">
+      <div class="theme">
+        <button class="txt" id="themeBtn" type="button" aria-label="화면 모드" title="화면 모드" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <div class="themeMenu" id="themeMenu" role="group" aria-label="화면 모드" hidden>
+          <button type="button" data-mode="system">기기 설정</button>
+          <button type="button" data-mode="light">라이트</button>
+          <button type="button" data-mode="dark">다크</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="nf">
+    <p class="code" aria-hidden="true">404</p>
+    <h2>요청하신 페이지가 존재하지 않습니다</h2>
+    <p>주소가 잘못되었거나 페이지가 이동·삭제되었을 수 있습니다.</p>
+    <a class="home" href="./">홈으로 돌아가기</a>
+  </section>
 </main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+// 클릭 효과 (배경 점이 클릭한 자리에서 퍼지며 켜짐)
+const bgFx = $(".bgFx");
+document.addEventListener("click", (e) => {
+  if ((!e.clientX && !e.clientY) || still()) return;
+  const box = bgFx.querySelector(".bgLit"), r = box.getBoundingClientRect(), x = e.clientX - r.left - 120, y = e.clientY - r.top - 120;
+  if (y + 120 > r.height) return;
+  const d = document.createElement("i"); d.className = "lit";
+  d.style.cssText = `left:${x}px;top:${y}px;background-position:${-x}px ${-y}px`;
+  box.append(d);
+  d.animate([{ opacity: .75, maskSize: "40px 40px", webkitMaskSize: "40px 40px" }, { opacity: 0, maskSize: "240px 240px", webkitMaskSize: "240px 240px" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+  setTimeout(() => d.remove(), 950);
+});
+
+// 화면 모드 (기기 설정 / 라이트 / 다크)
+const dq = matchMedia("(prefers-color-scheme:dark)"), menu = $("#themeMenu"), tbtn = $("#themeBtn");
+function applyTheme() {
+  const saved = localStorage.getItem("theme"), m = saved === "light" || saved === "dark" ? saved : "system";
+  document.documentElement.dataset.theme = m === "system" ? (dq.matches ? "dark" : "light") : m;
+  $("#themeColor").content = document.documentElement.dataset.theme === "dark" ? "#111827" : "#ffffff";
+  menu.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m));
+}
+const setMenu = (open) => { menu.hidden = !open; tbtn.setAttribute("aria-expanded", open); };
+tbtn.onclick = () => { setMenu(menu.hidden); if (!menu.hidden) menu.querySelector('[aria-pressed="true"]').focus(); };
+menu.onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.mode === "system") localStorage.removeItem("theme"); else localStorage.setItem("theme", b.dataset.mode);
+  applyTheme(); setMenu(false); tbtn.focus();
+};
+document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".theme")) setMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); tbtn.focus(); } });
+dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 반영
+applyTheme();
+</script>
 </body>
 </html>
