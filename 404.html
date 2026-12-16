@@ -43,6 +43,8 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
 .themeMenu button+button{border-top:1px solid var(--line)}
 .themeMenu button[aria-pressed="true"]::after{content:"✓"}
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+.sub{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cur{padding:12px 2px;margin-bottom:-1px;border-bottom:2px solid var(--ink);font-size:.95rem;font-weight:700}
 /* 안내 영역 */
 .nf{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:68px;text-align:center}
 .code{position:relative;display:inline-block;margin:0 0 8px;color:var(--ink);font-size:min(40vw,max(26vh,calc(100vh - 470px)));font-weight:700;letter-spacing:-.04em;line-height:.9;user-select:none;animation:gm 3.2s steps(1,end) infinite}
@@ -55,9 +57,9 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
 .nf h2{margin:16px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em}
 .desc{margin:8px 0 0;color:var(--mut);font-size:.9rem}
 /* 버튼 호버: 왼쪽에서 오른쪽으로 색이 슬라이드 (색은 --fill 하나로 바꿀 수 있음) */
-.home,.themeMenu button{--fill:var(--ink);--fill-ink:var(--bg);position:relative;isolation:isolate;overflow:hidden;transition:color .2s,border-color .2s}
+.home,.themeMenu button{--fill:var(--acc);--fill-ink:var(--acc-ink);position:relative;isolation:isolate;overflow:hidden;transition:color .2s,border-color .2s}
 .home::before,.themeMenu button::before{content:"";position:absolute;inset:-1px;z-index:-1;background:var(--fill);transform:scaleX(0);transform-origin:right center;transition:transform .45s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-.home{--fill:var(--acc);--fill-ink:var(--acc-ink);display:block;width:min(100%,360px);height:52px;margin:32px auto 0;padding:0 20px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:.92rem;font-weight:500;line-height:50px;text-align:center;text-decoration:none;transition:color .2s,border-color .2s,transform .12s}
+.home{display:block;width:min(100%,360px);height:52px;margin:32px auto 0;padding:0 20px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:.92rem;font-weight:500;line-height:50px;text-align:center;text-decoration:none;transition:color .2s,border-color .2s,transform .12s}
 .home:active{transform:scale(.97)}
 @media (min-width:720px){body{max-width:1200px;--m:32px}}
 @media (hover:hover){
@@ -89,6 +91,9 @@ h1{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.01em;white-space:
       </div>
     </div>
   </header>
+  <nav class="sub">
+    <span class="cur">페이지를 찾을 수 없음</span>
+  </nav>
 
   <section class="nf">
     <p class="code" data-t="404" aria-hidden="true">404</p>
