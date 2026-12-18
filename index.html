@@ -321,11 +321,16 @@ html[data-tour="pick"] #dock .pill:not(:disabled):not(.bad),
 html[data-tour="sheet"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px;animation:trNudgeIn 1.4s ease-in-out infinite}
 @keyframes trNudge{50%{outline-offset:6px}}
 .tour .trOk{background:var(--ink);color:var(--bg)}
-.spot{position:fixed;inset:0;z-index:39;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
-.spot.on{visibility:visible;opacity:1;transition:opacity .3s}
+.spot{position:fixed;inset:0;z-index:39;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+.spot.on{visibility:visible;opacity:1;transition:opacity .2s}
+.dock{transition:bottom .25s}
+html.tourOn .dock{bottom:var(--tp,0px);padding-bottom:0}
 .spot.ask{pointer-events:auto}
+.spot .hint{position:absolute;display:none;padding:8px 14px;border:1px solid var(--acc);background:var(--bg);color:var(--ink);font-size:.9rem;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
+.spot .hint.on{display:block;animation:swipeHint 1s ease-in-out infinite}
+@keyframes swipeHint{0%,100%{transform:translate(calc(-50% - 16px),-50%)}50%{transform:translate(calc(-50% + 16px),-50%)}}
 .spot i{position:absolute;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.sheetBody>*,.sheetBtns .pill:first-child{transition:opacity .3s,filter .3s}
+.sheetBody>*,.sheetBtns .pill:first-child{transition:opacity .2s,filter .2s}
 .sheetWrap.spot .sheetBody>:not(.sheetTip),.sheetWrap.spot .sheetBtns .pill:first-child{opacity:.3;filter:blur(2px)}
 @media (prefers-reduced-motion:reduce){.spot i{-webkit-backdrop-filter:none;backdrop-filter:none}.sheetWrap.spot .sheetBody>:not(.sheetTip),.sheetWrap.spot .sheetBtns .pill:first-child{filter:none}}
 @keyframes trNudgeIn{50%{outline-offset:-10px}}
@@ -400,7 +405,7 @@ html[data-tour="sheet"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);ou
   </div>
 </div>
 
-<div class="spot" id="spot" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="spot" id="spot" aria-hidden="true"><b class="hint">← 밀어서 다른 영화 보기 →</b></div>
 <div class="tour" id="tour" role="region" aria-label="사용 방법" aria-live="polite"></div>
 
 <script>
@@ -791,7 +796,7 @@ applyTheme();
 const HL = { login: "login", pick: "pick", sheetRes: "sheet", sheetCf: "sheet", tab: "tab", home: "home", confirm: "confirm" }; // 눌러야 할 곳 표시 (CSS가 html[data-tour]로 강조)
 const TARGET = { login: "#loginForm .pill", pick: "#dock .pill:not(:disabled), .grid .cbtn .pill:not(:disabled)", tab: "#tabMine", home: "#tabAll", confirm: "#mineView .tkBtn .pill:not(:disabled):not(.bad)" };
 const TEND = ["done", "locked", "ro", "empty"]; // 끝나는 안내 (닫기 버튼)
-const SPOT_MS = 2800, SPOT_PAD = 8; // 눌러야 할 곳만 남기고 어둡게 보여주는 시간·여백
+const SPOT_MS = 1800, SPOT_PAD = 8; // 눌러야 할 곳만 남기고 어둡게 보여주는 시간·여백
 let tourOn = false, tourAsk = false, tourCf0 = false, tourLast = "", tourRaf = 0, sheetType = null;
 let spotWait = 0, spotEnd = 0, spotWanted = "";
 const tourSeen = () => { try { return localStorage.getItem("tour"); } catch { return "1"; } };
@@ -812,7 +817,7 @@ function tourText(step) { // [단계 번호, 제목, 설명]
   return {
     login: [0, "로그인", "학번과 이름을 입력하고 [로그인]을 누르면 예매 화면으로 이동해요."],
     wait: [0, "불러오는 중", "영화 목록을 불러오고 있어요. 잠시만 기다려 주세요."],
-    pick: [1, "영화 고르기", lay() === "grid" ? "보고 싶은 영화의 [예매하기]를 눌러 보세요. 포스터를 눌러도 됩니다." : "좌우로 넘겨 영화를 고른 뒤 아래 [예매하기]를 눌러 보세요. 가운데 포스터를 눌러도 됩니다."],
+    pick: [1, "영화 고르기", lay() === "grid" ? "영화마다 [예매하기]가 있어요. 보고 싶은 영화의 [예매하기]를 눌러 보세요. 포스터를 눌러도 됩니다." : "화면을 옆으로 밀어서 다른 영화도 볼 수 있어요. 보고 싶은 영화가 가운데 오면 아래 [예매하기]를 눌러 보세요."],
     sheetRes: [2, "예매하기", "영화가 맞는지 확인하고 [예매하기]를 누르세요. 아직 확정은 아니에요."],
     tab: [3, "내 예매로 이동", "예매는 됐지만 아직 확정 전이에요. [내 예매] 탭에서 예매를 확정해야 합니다."],
     home: [3, "상영작으로 이동", "먼저 [상영작] 탭에서 영화를 골라 예매해 주세요."],
@@ -832,28 +837,48 @@ function spotOff() {
   clearTimeout(spotEnd); spotEnd = 0;
   $("#spot").classList.remove("on", "ask"); $("#sheetWrap").classList.remove("spot");
 }
-function askDim(on) { // 첫 방문 질문: 화면 전체를 어둡게+흐리게
-  const s = $("#spot");
-  if (on) { s.querySelectorAll("i").forEach((el, i) => { el.style.cssText = i ? "width:0;height:0" : "left:0;top:0;width:100%;height:100%"; }); s.classList.add("on", "ask"); }
-  else if (s.classList.contains("ask")) s.classList.remove("on", "ask");
-}
 function spotCancel() { clearTimeout(spotWait); spotWanted = ""; spotOff(); }
-function spotShow(step) {
+function spotSet(rects, hint) { // 어둡게 할 영역을 만들고, 필요하면 스와이프 안내 표시
+  const sp = $("#spot"), h = sp.querySelector(".hint");
+  sp.querySelectorAll("i").forEach((el) => el.remove());
+  rects.forEach(([x, y, w, ht]) => { const el = document.createElement("i"); el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${ht}px`; sp.insertBefore(el, h); });
+  h.classList.toggle("on", !!hint);
+  if (hint) { h.style.left = hint[0] + "px"; h.style.top = hint[1] + "px"; }
+}
+function askDim(on) { // 첫 방문 질문: 화면 전체를 어둡게+흐리게
+  const sp = $("#spot");
+  if (on) { spotSet([[0, 0, innerWidth, innerHeight]]); sp.classList.add("on", "ask"); }
+  else if (sp.classList.contains("ask")) sp.classList.remove("on", "ask");
+}
+function spotRects(holes) { // 구멍(눌러야 할 곳)이 여러 개여도 나머지 영역을 사각형 조각으로 나눔 [x1,y1,x2,y2]
+  const ys = [...new Set([0, innerHeight, ...holes.flatMap((h) => [h[1], h[3]])])].sort((p, q) => p - q), out = [];
+  for (let k = 0; k < ys.length - 1; k++) {
+    const y = ys[k], y2 = ys[k + 1]; if (y2 <= y) continue;
+    const row = []; let x = 0;
+    for (const h of holes.filter((h) => h[1] < y2 && h[3] > y).sort((p, q) => p[0] - q[0])) { if (h[0] > x) row.push([x, h[0]]); x = Math.max(x, h[2]); }
+    if (x < innerWidth) row.push([x, innerWidth]);
+    for (const [x1, x2] of row) {
+      const prev = out.find((o) => o[0] === x1 && o[2] === x2 - x1 && o[1] + o[3] === y); // 위아래로 이어지면 합침
+      if (prev) prev[3] += y2 - y; else out.push([x1, y, x2 - x1, y2 - y]);
+    }
+  }
+  return out;
+}
+function spotShow(step, part) {
   spotWanted = "";
   if (!tourOn || tourAsk || tourStep() !== step) return;
   if (step.startsWith("sheet")) { // 확인창: 안내와 눌러야 할 버튼만 남김
     if (sheetOpen()) { $("#sheetWrap").classList.add("spot"); spotEnd = setTimeout(spotOff, SPOT_MS); }
     return;
   }
-  const t = document.querySelector(TARGET[step]);
-  if (!t) return;
-  const r = t.getBoundingClientRect();
-  if (r.width < 1 || r.bottom < 0 || r.top > innerHeight) return;
-  const x1 = Math.max(r.left - SPOT_PAD, 0), y1 = Math.max(r.top - SPOT_PAD, 0), x2 = Math.min(r.right + SPOT_PAD, innerWidth), y2 = Math.min(r.bottom + SPOT_PAD, innerHeight);
-  const box = [[0, 0, innerWidth, y1], [0, y2, innerWidth, innerHeight - y2], [0, y1, x1, y2 - y1], [x2, y1, innerWidth - x2, y2 - y1]]; // 위·아래·왼쪽·오른쪽 (가운데는 비워 둠)
-  $("#spot").querySelectorAll("i").forEach((el, i) => { const [x, y, w, h] = box[i]; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; });
+  const vis = (el) => { const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; };
+  const swipe = step === "pick" && part !== "btn" && lay() === "card" && items.length > 1; // 모바일: 먼저 옆으로 밀어 보는 법을 보여줌
+  const rs = [...document.querySelectorAll(swipe ? ".stage .track" : TARGET[step])].map(vis).filter(Boolean); // 눌러야 할 곳이 여러 개면 모두 강조
+  if (!rs.length) { if (swipe) spotShow(step, "btn"); return; }
+  const holes = rs.map((r) => [Math.max(r.left - SPOT_PAD, 0), Math.max(r.top - SPOT_PAD, 0), Math.min(r.right + SPOT_PAD, innerWidth), Math.min(r.bottom + SPOT_PAD, innerHeight)]);
+  spotSet(spotRects(holes), swipe ? [innerWidth / 2, rs[0].top + rs[0].height * .4] : null);
   $("#spot").classList.add("on");
-  spotEnd = setTimeout(spotOff, SPOT_MS);
+  spotEnd = setTimeout(swipe ? () => { spotOff(); spotWait = setTimeout(() => spotShow(step, "btn"), 150); } : spotOff, SPOT_MS);
 }
 function spotPlan(step, ms) {
   spotCancel();
@@ -861,7 +886,7 @@ function spotPlan(step, ms) {
   spotWanted = step; spotWait = setTimeout(() => spotShow(step), ms);
 }
 addEventListener("scroll", () => { // 스크롤 중이면 멈출 때까지 기다리고, 이미 보이는 강조는 끔
-  if (spotWanted) { clearTimeout(spotWait); const s = spotWanted; spotWait = setTimeout(() => spotShow(s), 250); } else spotOff();
+  if (spotWanted) { clearTimeout(spotWait); const s = spotWanted; spotWait = setTimeout(() => spotShow(s), 150); } else spotOff();
 }, { capture: true, passive: true });
 document.addEventListener("pointerdown", spotCancel, true); // 어디든 누르면 바로 사라짐
 
@@ -870,7 +895,7 @@ function tourRender() {
   const root = document.documentElement, el = $("#tour"), tip = $("#sheetTip"), inSheet = sheetOpen();
   if (tourAsk) { // 처음 한 번: 안내를 볼지 물어봄
     root.dataset.tour = ""; tip.hidden = true;
-    if (inSheet) { el.classList.remove("open"); askDim(false); return; }
+    if (inSheet) { el.classList.remove("open"); root.classList.remove("tourOn"); askDim(false); return; }
     askDim(true);
     el.innerHTML = `<div class="trBody"><p class="trTitle">예매 방법을 알려드릴까요?</p><p class="trText">처음이라면 실제 화면에서 예매하고 확정하는 방법을 한 단계씩 안내해 드려요. 나중에 맨 아래 [사용 방법 보기]에서 다시 볼 수 있어요.</p></div><div class="sheetBtns"><button class="pill" type="button" data-no>괜찮아요</button><button class="pill trOk" type="button" data-go>안내 보기</button></div>`;
     tourPlace(el); return;
@@ -879,15 +904,15 @@ function tourRender() {
   root.dataset.tour = HL[step] || "";
   tip.textContent = inSheet && step.startsWith("sheet") ? d : ""; tip.hidden = !tip.textContent; // 확인창이 열려 있으면 안내는 확인창 안에 표시
   const changed = step !== tourLast;
-  if (changed) { tourLast = step; spotPlan(step, step.startsWith("sheet") ? 450 : 600); }
-  if (inSheet) { el.classList.remove("open"); return; }
+  if (changed) { tourLast = step; spotPlan(step, step.startsWith("sheet") ? 300 : 350); }
+  if (inSheet) { el.classList.remove("open"); root.classList.remove("tourOn"); return; }
   el.innerHTML = `<div class="trBody"><div class="trTop"><span>${n ? `${n}/5 단계` : "사용 방법"}</span><button class="txt" type="button" data-x>${TEND.includes(step) ? "닫기" : "건너뛰기"}</button></div><div class="trProg"><i style="width:${n * 20}%"></i></div><p class="trTitle">${t}</p><p class="trText">${d}</p></div>`;
   tourPlace(el);
   if (changed && TARGET[step]) { const target = document.querySelector(TARGET[step]); if (target) target.scrollIntoView({ block: "center", behavior: smooth() }); }
 }
 function tourPlace(el) { // 하단 예매 바 위에 띄우고, 패널에 가리지 않게 아래 여백을 확보
   const dk = $("#dock"), root = document.documentElement;
-  el.style.setProperty("--tb", (dk.hidden ? 0 : dk.offsetHeight) + "px");
+  el.style.setProperty("--tb", "0px");
   el.classList.add("open");
   root.classList.add("tourOn"); root.style.setProperty("--tp", el.offsetHeight + "px");
 }
