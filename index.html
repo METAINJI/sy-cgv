@@ -299,6 +299,45 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
 .pendBar .txt{min-height:0;padding:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .sheetDone p+p{color:var(--mut);font-size:.88rem;font-weight:400}
 .cfBar{margin:16px 0 0;padding:12px 16px;border:1px solid var(--ok);color:var(--ok);font-size:.88rem;font-weight:500;text-align:center}
+/* 사용 방법 (연습 화면) */
+.foot .footHelp{margin:12px 0 0}
+.footHelp .txt{min-height:44px;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.tour{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
+.tour[hidden]{display:none}
+.trIn{width:100%;max-width:560px;margin:0 auto;padding:0 16px 40px}
+.trHead{display:flex;justify-content:space-between;align-items:center;min-height:56px}
+.trProg{height:2px;background:var(--line)}
+.trProg i{display:block;height:100%;background:var(--ink);transition:width .3s}
+.trCoach{margin:16px 0;padding:14px 16px;border:1px solid var(--ink)}
+.trCoach:focus{outline:none}
+.trCoach h2{margin:0;font-size:1rem}
+.trCoach p{margin:6px 0 0;font-size:.9rem}
+.trCoach .note{color:var(--acc);font-weight:500}
+.trStage{padding:12px;border:1px dashed var(--line)}
+.trLab{margin:0 0 8px;color:var(--mut);font-size:.75rem}
+.trDim{opacity:.35;pointer-events:none}
+.trFlow{margin:0;padding:0;list-style:none;counter-reset:s}
+.trFlow li{display:flex;flex-direction:column;gap:2px;padding:12px 0 12px 36px;border-bottom:1px solid var(--line);position:relative;counter-increment:s}
+.trFlow li::before{content:counter(s);position:absolute;left:0;top:12px;width:24px;height:24px;border:1px solid var(--ink);font-size:.8rem;font-weight:700;line-height:22px;text-align:center}
+.trFlow span{color:var(--mut);font-size:.85rem}
+.trCard{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.trInfo{flex:1;min-width:0}
+.trInfo h3,.trTk h3{margin:4px 0 0;font-size:1rem}
+.trInfo p,.trTk p{margin:2px 0 0;color:var(--mut);font-size:.85rem}
+.trInfo .cbtn{margin-top:10px}
+.trPoster{display:grid;place-items:center;flex:none;width:64px;aspect-ratio:2/3;background:var(--ph);color:#9aa0a8}
+.trPoster svg{width:24px;height:24px}
+.trTag{display:inline-block;padding:0 8px;border:1px solid var(--ink);font-size:.72rem;line-height:1.6}
+.trTag.ok{border-color:var(--ok);background:var(--ok);color:var(--bg)}
+.trTicket{padding:16px 0}
+.trTk{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.trSheet{position:sticky;bottom:0;z-index:1;margin-top:12px;border:1px solid var(--ink);background:var(--bg)}
+.trOk{background:var(--ink);color:var(--bg)}
+.trOk:disabled{background:var(--ink);color:var(--bg);opacity:.6}
+.trEnd{display:grid;gap:8px;margin-top:16px}
+.trEnd .pill{border:1px solid var(--ink)}
+.hint{outline:2px dashed var(--acc);outline-offset:3px;animation:trNudge 1.4s ease-in-out infinite}
+@keyframes trNudge{50%{outline-offset:6px}}
 </style>
 </head>
 <body>
@@ -347,7 +386,7 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
     <div id="view"></div>
     <div id="mineView" hidden></div>
   </div>
-  <footer class="foot" id="foot"></footer>
+  <footer class="foot"><div id="foot"></div><p class="footHelp"><button class="txt" type="button" onclick="openTour()">사용 방법 보기</button></p></footer>
 </main>
 
 <div class="dock" id="dock" hidden></div>
@@ -368,6 +407,8 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
     <div class="sheetDone" id="sheetDone" role="status"></div>
   </div>
 </div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="사용 방법" hidden></div>
 
 <script>
 const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // 배포한 Worker 주소
@@ -752,6 +793,94 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hi
 dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 반영
 applyTheme();
 
+// 사용 방법 (서버와 통신하지 않는 연습 화면)
+const MOCK = [["연습 영화 1", "1반 교실", "12/18 5교시"], ["연습 영화 2", "2반 교실", "12/18 5교시"], ["연습 영화 3", "3반 교실", "12/18 5교시"]];
+const TOUR = [
+  ["사용 방법을 연습해 볼게요", "실제로 예매되지 않는 연습 화면입니다. 안내에 따라 직접 눌러 보세요."],
+  ["1단계 · 영화 고르기", "보고 싶은 영화의 [예매하기]를 눌러 보세요."],
+  ["2단계 · 예매하기", "확인 창이 열렸어요. 영화가 맞다면 [예매하기]를 누르세요. 마음이 바뀌면 [닫기]를 누르면 됩니다."],
+  ["3단계 · 내 예매로 이동", "예매는 됐지만 아직 확정 전이에요. 반드시 [내 예매] 탭에서 확정해야 합니다. 탭을 눌러 보세요."],
+  ["4단계 · 예매 확정", "[예매 확정]을 눌러 보세요. 확정 전에는 [예매 취소]도 할 수 있어요."],
+  ["5단계 · 확정 확인", "확정하면 직접 바꿀 수 없어요. 내용을 확인하고 [예매 확정]을 누르세요."],
+  ["연습 끝! 이제 직접 해 보세요", "예매한 뒤 내 예매에서 확정까지 마쳐야 끝납니다. 확정 후 바꿔야 한다면 담당자에게 확정 취소를 요청하세요."],
+];
+const TR_FILM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg>`;
+const trPoster = `<span class="trPoster">${TR_FILM}</span>`;
+let ts = {}, tourFrom = null, tourStep = -1; // ts: 연습 상태 (step 단계 / sel 고른 영화 / pick 예매한 영화 / busy 처리 중)
+const tourSeen = () => { try { return localStorage.getItem("tour"); } catch { return "1"; } };
+const tourFirst = () => { if (!tourSeen()) openTour(); }; // 처음 한 번만 자동으로 열림
+
+const trTabs = (sel, hint) => `<nav class="sub"><div class="tabs"><button class="tab" type="button" data-act="tab" data-t="all" aria-selected="${sel === "all"}">상영작</button><button class="tab${hint ? " hint" : ""}" type="button" data-act="tab" data-t="mine" aria-selected="${sel === "mine"}">내 예매</button></div></nav>`;
+function trCards(lock) {
+  return MOCK.map((m, i) => {
+    const mineIt = ts.pick === i, label = mineIt ? "예매 취소" : ts.pick !== null ? "이 영화로 변경" : "예매하기";
+    return `<div class="trCard">${trPoster}<div class="trInfo"><span class="trTag${mineIt ? " ok" : ""}">${mineIt ? "예매 완료" : "예매 가능"}</span><h3>${m[0]}</h3><p>${m[1]} · ${m[2]}</p><p>남은 자리 ${12 - i}/30</p><div class="cbtn"><button class="pill${lock ? "" : " hint"}" type="button" data-act="pick" data-i="${i}"${lock ? " disabled" : ""}>${label}</button></div></div></div>`;
+  }).join("");
+}
+function trSheet(q, busy, ok, act) {
+  const m = MOCK[ts.sel];
+  return `<div class="trSheet" id="trSheet"><div class="sheetBody"><p class="sheetQ">${q}</p><div class="sheetInfo">${trPoster}<div class="info"><h2>${m[0]}</h2><p class="line">${m[1]} · ${m[2]}</p></div></div></div><div class="sheetBtns"><button class="pill" type="button" data-act="back">닫기</button><button class="pill trOk${ts.busy ? "" : " hint"}" type="button" data-act="${act}"${ts.busy ? " disabled" : ""}>${ts.busy ? busy : ok}</button></div></div>`;
+}
+function trTicket(done) {
+  const m = MOCK[ts.sel];
+  return `<div class="trTicket"><span class="tkBadge${done ? " cf" : ""}">${IC.check}${done ? "예매 확정" : "예매 완료"}</span><div class="trTk">${trPoster}<div><h3>${m[0]}</h3><p>${m[1]} · ${m[2]}</p></div></div>` + (done
+    ? `<div class="cbtn tkBtn"><button class="pill cf" type="button" disabled>예매 확정됨</button></div><p class="mut tkHint">예매가 확정되어 변경·취소할 수 없습니다. 바꿔야 한다면 담당자에게 확정 취소를 요청해 주세요.</p>`
+    : `<div class="cbtn tkBtn"><button class="pill hint" type="button" data-act="ask">예매 확정</button></div><div class="cbtn tkBtn"><button class="pill bad" type="button" data-act="cancel">예매 취소</button></div><p class="mut tkHint">확정하기 전까지는 취소할 수 있고, 변경은 상영작에서 다른 영화를 선택하면 됩니다. 확정하면 직접 바꿀 수 없습니다.</p>`) + `</div>`;
+}
+function tourDraw() {
+  const n = ts.step, c = TOUR[n], el = $("#tour");
+  const stage = [
+    () => `<ol class="trFlow"><li><b>영화 고르기</b><span>상영작에서 [예매하기] 누르기</span></li><li><b>예매하기</b><span>확인 창에서 [예매하기] 누르기</span></li><li><b>예매 확정</b><span>내 예매에서 [예매 확정] 누르기</span></li></ol>`,
+    () => trTabs("all") + trCards(false),
+    () => `<div class="trDim">${trTabs("all") + trCards(true)}</div>` + trSheet("이 영화를 예매하시겠습니까?", "예매 중...", "예매하기", "reserve"),
+    () => trTabs("all", true) + `<p class="pendBar">예매가 아직 확정되지 않았습니다. 내 예매에서 예매를 확정해 주세요.</p>` + trCards(true),
+    () => trTabs("mine") + trTicket(false),
+    () => `<div class="trDim">${trTabs("mine") + trTicket(false)}</div>` + trSheet("예매를 확정하시겠습니까? 확정하면 직접 변경·취소할 수 없고, 관리자가 확정을 취소해야만 바꿀 수 있습니다.", "확정 중...", "예매 확정", "confirm"),
+    () => trTabs("mine") + `<p class="cfBar">예매가 확정되었습니다. 변경·취소는 담당자에게 확정 취소를 요청해 주세요.</p>` + trTicket(true),
+  ][n]();
+  const end = n === 0 ? `<div class="trEnd"><button class="pill trOk hint" type="button" data-act="start">연습 시작</button></div>`
+    : n === 6 ? `<div class="trEnd"><button class="pill" type="button" data-act="again">다시 연습하기</button><button class="pill trOk" type="button" data-act="x">사용 방법 닫기</button></div>` : "";
+  el.innerHTML = `<div class="trIn"><div class="trHead"><strong>사용 방법</strong><button class="txt" type="button" data-act="x">${n === 6 ? "닫기" : "건너뛰기"}</button></div><div class="trProg"><i style="width:${n / 6 * 100}%"></i></div><div class="trCoach" id="trCoach" tabindex="-1" aria-live="polite"><h2>${c[0]}</h2><p>${c[1]}</p>${ts.note ? `<p class="note">${ts.note}</p>` : ""}</div><div class="trStage"><p class="trLab">연습 화면 · 실제 예매가 아닙니다</p>${stage}</div>${end}</div>`;
+  if (tourStep !== n) el.scrollTop = 0;
+  tourStep = n;
+  const sheet = $("#trSheet");
+  if (sheet) sheet.scrollIntoView({ block: "end", behavior: smooth() });
+  ($("#tour .hint:not(:disabled)") || $("#trCoach")).focus({ preventScroll: true });
+}
+function openTour() {
+  tourFrom = document.activeElement;
+  ts = { step: 0, sel: null, pick: null, busy: false, note: "" }; tourStep = -1;
+  try { localStorage.setItem("tour", "1"); } catch {}
+  $("#tour").hidden = false; document.documentElement.classList.add("noscroll");
+  tourDraw();
+}
+function closeTour() {
+  $("#tour").hidden = true; document.documentElement.classList.remove("noscroll");
+  if (tourFrom && tourFrom.focus) tourFrom.focus();
+}
+$("#tour").onclick = (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled || ts.busy) return;
+  const a = b.dataset.act, wait = (next) => { ts.busy = true; tourDraw(); setTimeout(() => { ts.busy = false; next(); ts.note = ""; tourDraw(); }, 600); };
+  ts.note = "";
+  if (a === "x") return closeTour();
+  if (a === "start") ts.step = 1;
+  else if (a === "pick") { ts.sel = +b.dataset.i; ts.step = 2; }
+  else if (a === "back") { ts.step = ts.step === 2 ? 1 : 4; if (ts.step === 1) ts.sel = null; }
+  else if (a === "reserve") return wait(() => { ts.pick = ts.sel; ts.step = 3; });
+  else if (a === "tab") {
+    if (ts.step === 3 && b.dataset.t === "mine") ts.step = 4;
+    else if (ts.step === 1 && b.dataset.t === "mine") ts.note = "먼저 영화를 골라 예매해 보세요.";
+    else if (ts.step === 4 && b.dataset.t === "all") ts.note = "확정은 [내 예매]에서 합니다. 여기서 [예매 확정]을 눌러 보세요.";
+  }
+  else if (a === "ask") ts.step = 5;
+  else if (a === "cancel") { ts.pick = ts.sel = null; ts.step = 1; ts.note = "예매를 취소했어요. 처음부터 다시 해 볼까요?"; }
+  else if (a === "confirm") return wait(() => { ts.step = 6; });
+  else if (a === "again") { ts = { step: 1, sel: null, pick: null, busy: false, note: "" }; }
+  tourDraw();
+};
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tour").hidden) closeTour(); });
+
 // 이벤트
 $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); };
 $("#loginForm").onsubmit = (e) => {
@@ -761,7 +890,7 @@ $("#loginForm").onsubmit = (e) => {
     token = d.token;
     try { if (d.screenings) apply(d); else await load(); } catch (e) { token = null; throw e; } // 목록을 받아온 뒤에 예매 화면으로 전환 (새 Worker는 로그인 응답에 목록이 함께 옴)
     localStorage.setItem("token", token); localStorage.setItem("name", d.name);
-    showUser(); say("");
+    showUser(); say(""); tourFirst();
   });
 };
 $("#logoutBtn").onclick = () => {
@@ -772,7 +901,7 @@ pc.addEventListener("change", () => { sig = ""; draw(); }); // 창 크기에 따
 renderInfo(); $("#view").innerHTML = skel();
 showUser();
 if (!token && !TEST_MODE) fetch(API + "/api/warm", { cache: "no-store" }).catch(() => {}); // 학번 입력하는 동안 Worker·DB 연결을 미리 준비
-if (token) load().catch((e) => { if (!token) return; say(e.message); $("#view").innerHTML = `<p class="empty mut">불러오지 못했습니다. 새로고침해 주세요.</p>`; }); // 정원은 새로고침해야 다시 불러옴
+if (token) load().then(tourFirst).catch((e) => { if (!token) return; say(e.message); $("#view").innerHTML = `<p class="empty mut">불러오지 못했습니다. 새로고침해 주세요.</p>`; }); // 정원은 새로고침해야 다시 불러옴
 </script>
 </body>
 </html>
