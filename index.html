@@ -299,45 +299,29 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
 .pendBar .txt{min-height:0;padding:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .sheetDone p+p{color:var(--mut);font-size:.88rem;font-weight:400}
 .cfBar{margin:16px 0 0;padding:12px 16px;border:1px solid var(--ok);color:var(--ok);font-size:.88rem;font-weight:500;text-align:center}
-/* 사용 방법 (연습 화면) */
+/* 사용 방법 (실제 화면 위에서 단계별 안내) */
 .foot .footHelp{margin:12px 0 0}
 .footHelp .txt{min-height:44px;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.tour{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;background:var(--bg)}
-.tour[hidden]{display:none}
-.trIn{width:100%;max-width:560px;margin:0 auto;padding:0 16px 40px}
-.trHead{display:flex;justify-content:space-between;align-items:center;min-height:56px}
-.trProg{height:2px;background:var(--line)}
+.tour{position:fixed;left:0;right:0;bottom:var(--tb,0px);z-index:40;max-width:560px;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);border:1px solid var(--ink);border-bottom:0;background:var(--bg);transform:translateY(calc(100% + var(--tb,0px)));visibility:hidden;transition:transform .25s,visibility 0s .25s}
+.tour.open{transform:none;visibility:visible;transition:transform .25s,visibility 0s}
+.trBody{padding:14px 16px 16px}
+.trTop{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:.8rem}
+.trTop .txt{min-height:32px;padding:0}
+.trProg{height:2px;margin:2px 0 10px;background:var(--line)}
 .trProg i{display:block;height:100%;background:var(--ink);transition:width .3s}
-.trCoach{margin:16px 0;padding:14px 16px;border:1px solid var(--ink)}
-.trCoach:focus{outline:none}
-.trCoach h2{margin:0;font-size:1rem}
-.trCoach p{margin:6px 0 0;font-size:.9rem}
-.trCoach .note{color:var(--acc);font-weight:500}
-.trStage{padding:12px;border:1px dashed var(--line)}
-.trLab{margin:0 0 8px;color:var(--mut);font-size:.75rem}
-.trDim{opacity:.35;pointer-events:none}
-.trFlow{margin:0;padding:0;list-style:none;counter-reset:s}
-.trFlow li{display:flex;flex-direction:column;gap:2px;padding:12px 0 12px 36px;border-bottom:1px solid var(--line);position:relative;counter-increment:s}
-.trFlow li::before{content:counter(s);position:absolute;left:0;top:12px;width:24px;height:24px;border:1px solid var(--ink);font-size:.8rem;font-weight:700;line-height:22px;text-align:center}
-.trFlow span{color:var(--mut);font-size:.85rem}
-.trCard{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.trInfo{flex:1;min-width:0}
-.trInfo h3,.trTk h3{margin:4px 0 0;font-size:1rem}
-.trInfo p,.trTk p{margin:2px 0 0;color:var(--mut);font-size:.85rem}
-.trInfo .cbtn{margin-top:10px}
-.trPoster{display:grid;place-items:center;flex:none;width:64px;aspect-ratio:2/3;background:var(--ph);color:#9aa0a8}
-.trPoster svg{width:24px;height:24px}
-.trTag{display:inline-block;padding:0 8px;border:1px solid var(--ink);font-size:.72rem;line-height:1.6}
-.trTag.ok{border-color:var(--ok);background:var(--ok);color:var(--bg)}
-.trTicket{padding:16px 0}
-.trTk{display:flex;gap:12px;align-items:center;margin-bottom:16px}
-.trSheet{position:sticky;bottom:0;z-index:1;margin-top:12px;border:1px solid var(--ink);background:var(--bg)}
-.trOk{background:var(--ink);color:var(--bg)}
-.trOk:disabled{background:var(--ink);color:var(--bg);opacity:.6}
-.trEnd{display:grid;gap:8px;margin-top:16px}
-.trEnd .pill{border:1px solid var(--ink)}
-.hint{outline:2px dashed var(--acc);outline-offset:3px;animation:trNudge 1.4s ease-in-out infinite}
+.trTitle{margin:0;font-weight:700}
+.trText{margin:4px 0 0;font-size:.9rem}
+html.tourOn main{padding-bottom:calc(var(--tp,0px) + 64px)}
+.sheetTip{margin:0 0 12px;padding:8px 12px;border:1px dashed var(--acc);color:var(--acc);font-size:.85rem;font-weight:500}
+html[data-tour="login"] #loginForm .pill,
+html[data-tour="pick"] .grid .cbtn .pill:not(:disabled):not(.bad),
+html[data-tour="tab"] #tabMine,
+html[data-tour="home"] #tabAll,
+html[data-tour="confirm"] #mineView .tkBtn .pill:not(:disabled):not(.bad){outline:2px dashed var(--acc);outline-offset:3px;animation:trNudge 1.4s ease-in-out infinite}
+html[data-tour="pick"] #dock .pill:not(:disabled):not(.bad),
+html[data-tour="sheet"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px;animation:trNudgeIn 1.4s ease-in-out infinite}
 @keyframes trNudge{50%{outline-offset:6px}}
+@keyframes trNudgeIn{50%{outline-offset:-10px}}
 </style>
 </head>
 <body>
@@ -395,6 +379,7 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
   <div class="backdrop" onclick="closeSheet()"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetQ">
     <div class="sheetBody">
+      <p class="sheetTip" id="sheetTip" hidden></p>
       <p class="sheetQ" id="sheetQ"></p>
       <div class="sheetInfo" id="sheetInfo"></div>
       <div class="sheetMap" id="sheetMap"></div>
@@ -408,7 +393,7 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
   </div>
 </div>
 
-<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="사용 방법" hidden></div>
+<div class="tour" id="tour" role="region" aria-label="사용 방법" aria-live="polite"></div>
 
 <script>
 const API = "https://songyang-cgv.pcofjeongchan.workers.dev"; // 배포한 Worker 주소
@@ -454,7 +439,7 @@ function showUser() {
   $("#who").textContent = TEST_MODE ? "테스트 학생 " + testUser : (localStorage.getItem("name") || "") + " 학생";
   $("#logoutBtn").textContent = TEST_MODE ? "다른 테스트 학생으로 전환" : "로그아웃";
   if (TEST_MODE) say("테스트 모드입니다. 로그인 없이 예매를 시험할 수 있습니다.");
-  renderFoot();
+  renderFoot(); tourSync();
 }
 function resetLoginBtn() { const b = $("#loginForm button"); b.disabled = false; b.classList.remove("wait"); b.textContent = "로그인"; } //로그인 버튼 초기화
 function logout(m = "") { closeSheet(true); ["token", "name", "admin"].forEach((k) => localStorage.removeItem(k)); token = null; mine = null; cf = false; items = []; first = true; tab = "all"; $("#loginForm").reset(); resetLoginBtn(); showUser(); sig = ""; draw(); say(m); }
@@ -661,6 +646,7 @@ function showTab() {
 function setTab(t) { if (t === tab) return; tab = t; sig = ""; shown = ""; draw(); } // 돌아올 때 캐러셀을 다시 그려 가운데로 맞춤
 
 function draw() {
+  tourSync();
   document.documentElement.classList.toggle("ro", ro); $("#roBar").hidden = !ro;
   $("#cfBar").hidden = !(cf && tab === "all");
   $("#pendBar").hidden = !(mine !== null && !cf && tab === "all");
@@ -707,7 +693,7 @@ function openSheet(type, id, from) {
     cancel: ["예매를 취소하시겠습니까?", "예매 취소", "취소 중...", "예매가 취소되었습니다."],
     confirm: ["예매를 확정하시겠습니까? 확정하면 직접 변경·취소할 수 없고, 관리자가 확정을 취소해야만 바꿀 수 있습니다.", "예매 확정", "확정 중...", "예매가 확정되었습니다."],
   }[type];
-  sheetFrom = from;
+  sheetFrom = from; sheetType = type;
   const hint = type === "reserve" || type === "change" ? "내 예매에서 예매를 확정해 주세요." : "";
   $("#sheetQ").textContent = C[0];
   $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
@@ -735,7 +721,7 @@ function openSheet(type, id, from) {
   $("main").inert = true; $("#dock").inert = true;
   document.documentElement.classList.add("noscroll");
   $("#sheetWrap").classList.add("open");
-  ok.focus();
+  ok.focus(); tourSync();
 }
 function closeSheet(force) {
   if (busy && !force) return;
@@ -743,7 +729,7 @@ function closeSheet(force) {
   document.documentElement.classList.remove("noscroll");
   $("main").inert = false; $("#dock").inert = false;
   if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus();
-  sheetFrom = null;
+  sheetFrom = null; sheetType = null; tourSync();
 }
 // 아래로 쓸어내려 닫기
 {
@@ -793,93 +779,73 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hi
 dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 반영
 applyTheme();
 
-// 사용 방법 (서버와 통신하지 않는 연습 화면)
-const MOCK = [["연습 영화 1", "1반 교실", "12/18 5교시"], ["연습 영화 2", "2반 교실", "12/18 5교시"], ["연습 영화 3", "3반 교실", "12/18 5교시"]];
-const TOUR = [
-  ["사용 방법을 연습해 볼게요", "실제로 예매되지 않는 연습 화면입니다. 안내에 따라 직접 눌러 보세요."],
-  ["1단계 · 영화 고르기", "보고 싶은 영화의 [예매하기]를 눌러 보세요."],
-  ["2단계 · 예매하기", "확인 창이 열렸어요. 영화가 맞다면 [예매하기]를 누르세요. 마음이 바뀌면 [닫기]를 누르면 됩니다."],
-  ["3단계 · 내 예매로 이동", "예매는 됐지만 아직 확정 전이에요. 반드시 [내 예매] 탭에서 확정해야 합니다. 탭을 눌러 보세요."],
-  ["4단계 · 예매 확정", "[예매 확정]을 눌러 보세요. 확정 전에는 [예매 취소]도 할 수 있어요."],
-  ["5단계 · 확정 확인", "확정하면 직접 바꿀 수 없어요. 내용을 확인하고 [예매 확정]을 누르세요."],
-  ["연습 끝! 이제 직접 해 보세요", "예매한 뒤 내 예매에서 확정까지 마쳐야 끝납니다. 확정 후 바꿔야 한다면 담당자에게 확정 취소를 요청하세요."],
-];
-const TR_FILM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M8 4v16M16 4v16M3 9h5M3 15h5M16 9h5M16 15h5"/></svg>`;
-const trPoster = `<span class="trPoster">${TR_FILM}</span>`;
-let ts = {}, tourFrom = null, tourStep = -1; // ts: 연습 상태 (step 단계 / sel 고른 영화 / pick 예매한 영화 / busy 처리 중)
+// 사용 방법 (실제 화면에서 지금 해야 할 일을 단계별로 안내. 처음 한 번 자동으로 열림)
+const HL = { login: "login", pick: "pick", sheetRes: "sheet", sheetCf: "sheet", tab: "tab", home: "home", confirm: "confirm" }; // 눌러야 할 곳 표시 (CSS가 html[data-tour]로 강조)
+const TARGET = { login: "#loginForm .pill", pick: "#dock .pill:not(:disabled), .grid .cbtn .pill:not(:disabled)", tab: "#tabMine", home: "#tabAll", confirm: "#mineView .tkBtn .pill:not(:disabled):not(.bad)" };
+const TEND = ["done", "locked", "ro", "empty"]; // 끝나는 안내 (닫기 버튼)
+let tourOn = false, tourCf0 = false, tourLast = "", tourRaf = 0, sheetType = null;
 const tourSeen = () => { try { return localStorage.getItem("tour"); } catch { return "1"; } };
-const tourFirst = () => { if (!tourSeen()) openTour(); }; // 처음 한 번만 자동으로 열림
-
-const trTabs = (sel, hint) => `<nav class="sub"><div class="tabs"><button class="tab" type="button" data-act="tab" data-t="all" aria-selected="${sel === "all"}">상영작</button><button class="tab${hint ? " hint" : ""}" type="button" data-act="tab" data-t="mine" aria-selected="${sel === "mine"}">내 예매</button></div></nav>`;
-function trCards(lock) {
-  return MOCK.map((m, i) => {
-    const mineIt = ts.pick === i, label = mineIt ? "예매 취소" : ts.pick !== null ? "이 영화로 변경" : "예매하기";
-    return `<div class="trCard">${trPoster}<div class="trInfo"><span class="trTag${mineIt ? " ok" : ""}">${mineIt ? "예매 완료" : "예매 가능"}</span><h3>${m[0]}</h3><p>${m[1]} · ${m[2]}</p><p>남은 자리 ${12 - i}/30</p><div class="cbtn"><button class="pill${lock ? "" : " hint"}" type="button" data-act="pick" data-i="${i}"${lock ? " disabled" : ""}>${label}</button></div></div></div>`;
-  }).join("");
+const tourFirst = () => { if (!tourSeen()) openTour(); };
+const tourSync = () => { if (tourOn && !tourRaf) tourRaf = requestAnimationFrame(() => { tourRaf = 0; tourRender(); }); };
+const sheetOpen = () => $("#sheetWrap").classList.contains("open");
+function tourStep() { // 지금 화면 상태에서 다음에 할 일을 정함
+  if (!token) return "login";
+  if (first) return "wait";
+  if (ro) return "ro";
+  if (!items.length) return "empty";
+  if (cf) return tourCf0 ? "locked" : "done";
+  if (sheetOpen()) return sheetType === "confirm" ? "sheetCf" : sheetType === "cancel" ? "sheetCancel" : "sheetRes";
+  if (tab === "all") return mine === null ? "pick" : "tab";
+  return mine === null ? "home" : "confirm";
 }
-function trSheet(q, busy, ok, act) {
-  const m = MOCK[ts.sel];
-  return `<div class="trSheet" id="trSheet"><div class="sheetBody"><p class="sheetQ">${q}</p><div class="sheetInfo">${trPoster}<div class="info"><h2>${m[0]}</h2><p class="line">${m[1]} · ${m[2]}</p></div></div></div><div class="sheetBtns"><button class="pill" type="button" data-act="back">닫기</button><button class="pill trOk${ts.busy ? "" : " hint"}" type="button" data-act="${act}"${ts.busy ? " disabled" : ""}>${ts.busy ? busy : ok}</button></div></div>`;
+function tourText(step) { // [단계 번호, 제목, 설명]
+  return {
+    login: [0, "로그인", "학번과 이름을 입력하고 [로그인]을 누르면 예매 화면으로 이동해요."],
+    wait: [0, "불러오는 중", "영화 목록을 불러오고 있어요. 잠시만 기다려 주세요."],
+    pick: [1, "영화 고르기", lay() === "grid" ? "보고 싶은 영화의 [예매하기]를 눌러 보세요. 포스터를 눌러도 됩니다." : "좌우로 넘겨 영화를 고른 뒤 아래 [예매하기]를 눌러 보세요. 가운데 포스터를 눌러도 됩니다."],
+    sheetRes: [2, "예매하기", "영화가 맞는지 확인하고 [예매하기]를 누르세요. 아직 확정은 아니에요."],
+    tab: [3, "내 예매로 이동", "예매는 됐지만 아직 확정 전이에요. [내 예매] 탭에서 예매를 확정해야 합니다."],
+    home: [3, "상영작으로 이동", "먼저 [상영작] 탭에서 영화를 골라 예매해 주세요."],
+    confirm: [4, "예매 확정", "[예매 확정]을 눌러 주세요. 확정하기 전에는 취소하거나 다른 영화로 바꿀 수 있어요."],
+    sheetCf: [5, "확정 확인", "확정하면 직접 변경·취소할 수 없어요. 맞다면 [예매 확정]을 누르세요."],
+    sheetCancel: [0, "예매 취소", "취소하면 영화를 처음부터 다시 고를 수 있어요."],
+    done: [5, "예매가 확정되었어요", "모든 과정이 끝났어요. 확정 후 바꿔야 한다면 담당자에게 확정 취소를 요청해 주세요."],
+    locked: [0, "이미 확정된 예매예요", "확정된 예매는 직접 변경·취소할 수 없어요. 바꿔야 한다면 담당자에게 확정 취소를 요청해 주세요."],
+    ro: [0, "지금은 읽기 전용이에요", "영화와 예매 현황은 볼 수 있지만 예매·변경·취소·확정은 할 수 없어요."],
+    empty: [0, "아직 등록된 영화가 없어요", "영화가 공개되면 사용 방법을 다시 열어 주세요."],
+  }[step];
 }
-function trTicket(done) {
-  const m = MOCK[ts.sel];
-  return `<div class="trTicket"><span class="tkBadge${done ? " cf" : ""}">${IC.check}${done ? "예매 확정" : "예매 완료"}</span><div class="trTk">${trPoster}<div><h3>${m[0]}</h3><p>${m[1]} · ${m[2]}</p></div></div>` + (done
-    ? `<div class="cbtn tkBtn"><button class="pill cf" type="button" disabled>예매 확정됨</button></div><p class="mut tkHint">예매가 확정되어 변경·취소할 수 없습니다. 바꿔야 한다면 담당자에게 확정 취소를 요청해 주세요.</p>`
-    : `<div class="cbtn tkBtn"><button class="pill hint" type="button" data-act="ask">예매 확정</button></div><div class="cbtn tkBtn"><button class="pill bad" type="button" data-act="cancel">예매 취소</button></div><p class="mut tkHint">확정하기 전까지는 취소할 수 있고, 변경은 상영작에서 다른 영화를 선택하면 됩니다. 확정하면 직접 바꿀 수 없습니다.</p>`) + `</div>`;
-}
-function tourDraw() {
-  const n = ts.step, c = TOUR[n], el = $("#tour");
-  const stage = [
-    () => `<ol class="trFlow"><li><b>영화 고르기</b><span>상영작에서 [예매하기] 누르기</span></li><li><b>예매하기</b><span>확인 창에서 [예매하기] 누르기</span></li><li><b>예매 확정</b><span>내 예매에서 [예매 확정] 누르기</span></li></ol>`,
-    () => trTabs("all") + trCards(false),
-    () => `<div class="trDim">${trTabs("all") + trCards(true)}</div>` + trSheet("이 영화를 예매하시겠습니까?", "예매 중...", "예매하기", "reserve"),
-    () => trTabs("all", true) + `<p class="pendBar">예매가 아직 확정되지 않았습니다. 내 예매에서 예매를 확정해 주세요.</p>` + trCards(true),
-    () => trTabs("mine") + trTicket(false),
-    () => `<div class="trDim">${trTabs("mine") + trTicket(false)}</div>` + trSheet("예매를 확정하시겠습니까? 확정하면 직접 변경·취소할 수 없고, 관리자가 확정을 취소해야만 바꿀 수 있습니다.", "확정 중...", "예매 확정", "confirm"),
-    () => trTabs("mine") + `<p class="cfBar">예매가 확정되었습니다. 변경·취소는 담당자에게 확정 취소를 요청해 주세요.</p>` + trTicket(true),
-  ][n]();
-  const end = n === 0 ? `<div class="trEnd"><button class="pill trOk hint" type="button" data-act="start">연습 시작</button></div>`
-    : n === 6 ? `<div class="trEnd"><button class="pill" type="button" data-act="again">다시 연습하기</button><button class="pill trOk" type="button" data-act="x">사용 방법 닫기</button></div>` : "";
-  el.innerHTML = `<div class="trIn"><div class="trHead"><strong>사용 방법</strong><button class="txt" type="button" data-act="x">${n === 6 ? "닫기" : "건너뛰기"}</button></div><div class="trProg"><i style="width:${n / 6 * 100}%"></i></div><div class="trCoach" id="trCoach" tabindex="-1" aria-live="polite"><h2>${c[0]}</h2><p>${c[1]}</p>${ts.note ? `<p class="note">${ts.note}</p>` : ""}</div><div class="trStage"><p class="trLab">연습 화면 · 실제 예매가 아닙니다</p>${stage}</div>${end}</div>`;
-  if (tourStep !== n) el.scrollTop = 0;
-  tourStep = n;
-  const sheet = $("#trSheet");
-  if (sheet) sheet.scrollIntoView({ block: "end", behavior: smooth() });
-  ($("#tour .hint:not(:disabled)") || $("#trCoach")).focus({ preventScroll: true });
+function tourRender() {
+  if (!tourOn) return;
+  const step = tourStep(), [n, t, d] = tourText(step), el = $("#tour"), root = document.documentElement;
+  root.dataset.tour = HL[step] || "";
+  const tip = $("#sheetTip"), inSheet = sheetOpen();
+  tip.textContent = inSheet && step.startsWith("sheet") ? d : ""; tip.hidden = !tip.textContent; // 확인창이 열려 있으면 안내는 확인창 안에 표시
+  if (inSheet) { el.classList.remove("open"); return; }
+  el.innerHTML = `<div class="trBody"><div class="trTop"><span>${n ? `${n}/5 단계` : "사용 방법"}</span><button class="txt" type="button" data-x>${TEND.includes(step) ? "닫기" : "건너뛰기"}</button></div><div class="trProg"><i style="width:${n * 20}%"></i></div><p class="trTitle">${t}</p><p class="trText">${d}</p></div>`;
+  const dk = $("#dock");
+  el.style.setProperty("--tb", (dk.hidden ? 0 : dk.offsetHeight) + "px"); // 하단 예매 바 위에 띄움
+  el.classList.add("open");
+  root.classList.add("tourOn"); root.style.setProperty("--tp", el.offsetHeight + "px");
+  if (step !== tourLast) {
+    tourLast = step;
+    const target = TARGET[step] && document.querySelector(TARGET[step]);
+    if (target) target.scrollIntoView({ block: "center", behavior: smooth() });
+  }
 }
 function openTour() {
-  tourFrom = document.activeElement;
-  ts = { step: 0, sel: null, pick: null, busy: false, note: "" }; tourStep = -1;
+  tourOn = true; tourCf0 = cf; tourLast = "";
   try { localStorage.setItem("tour", "1"); } catch {}
-  $("#tour").hidden = false; document.documentElement.classList.add("noscroll");
-  tourDraw();
+  tourRender();
 }
 function closeTour() {
-  $("#tour").hidden = true; document.documentElement.classList.remove("noscroll");
-  if (tourFrom && tourFrom.focus) tourFrom.focus();
+  tourOn = false;
+  const root = document.documentElement;
+  $("#tour").classList.remove("open"); root.classList.remove("tourOn"); delete root.dataset.tour; $("#sheetTip").hidden = true;
 }
-$("#tour").onclick = (e) => {
-  const b = e.target.closest("[data-act]");
-  if (!b || b.disabled || ts.busy) return;
-  const a = b.dataset.act, wait = (next) => { ts.busy = true; tourDraw(); setTimeout(() => { ts.busy = false; next(); ts.note = ""; tourDraw(); }, 600); };
-  ts.note = "";
-  if (a === "x") return closeTour();
-  if (a === "start") ts.step = 1;
-  else if (a === "pick") { ts.sel = +b.dataset.i; ts.step = 2; }
-  else if (a === "back") { ts.step = ts.step === 2 ? 1 : 4; if (ts.step === 1) ts.sel = null; }
-  else if (a === "reserve") return wait(() => { ts.pick = ts.sel; ts.step = 3; });
-  else if (a === "tab") {
-    if (ts.step === 3 && b.dataset.t === "mine") ts.step = 4;
-    else if (ts.step === 1 && b.dataset.t === "mine") ts.note = "먼저 영화를 골라 예매해 보세요.";
-    else if (ts.step === 4 && b.dataset.t === "all") ts.note = "확정은 [내 예매]에서 합니다. 여기서 [예매 확정]을 눌러 보세요.";
-  }
-  else if (a === "ask") ts.step = 5;
-  else if (a === "cancel") { ts.pick = ts.sel = null; ts.step = 1; ts.note = "예매를 취소했어요. 처음부터 다시 해 볼까요?"; }
-  else if (a === "confirm") return wait(() => { ts.step = 6; });
-  else if (a === "again") { ts = { step: 1, sel: null, pick: null, busy: false, note: "" }; }
-  tourDraw();
-};
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tour").hidden) closeTour(); });
+$("#tour").onclick = (e) => { if (e.target.closest("[data-x]")) closeTour(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && tourOn && !sheetOpen()) closeTour(); });
+addEventListener("resize", tourSync);
 
 // 이벤트
 $("#tabs").onclick = (e) => { const b = e.target.closest(".tab"); if (b) setTab(b.dataset.tab); };
