@@ -10,7 +10,18 @@
 <meta property="og:title" content="학기말 영화 상영 예매">
 <meta property="og:description" content="보고 싶은 영화를 골라 예매할 수 있습니다.">
 <meta property="og:url" content="https://metainji.github.io/sy-cgv/">
+<meta property="og:site_name" content="학기말 영화 상영 예매">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://metainji.github.io/sy-cgv/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="학기말 영화 상영 예매">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://metainji.github.io/sy-cgv/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://songyang-cgv.pcofjeongchan.workers.dev" crossorigin>
 <link rel="preload" href="fonts/NanumSquareRoundR.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NanumSquareRoundB.woff2" as="font" type="font/woff2" crossorigin>
@@ -364,9 +375,18 @@ html[data-tour="sheet"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);ou
   .trText{margin-top:6px;line-height:1.6}
   .spot .hint{width:calc(100% - 40px)}
 }
+
+/* 불러오는 중 · 오류 화면 */
+.skelPoster,.skelLine{animation:skelPulse 1.4s ease-in-out infinite}
+@keyframes skelPulse{50%{opacity:.45}}
+.errBox{max-width:360px;margin:0 auto;padding:64px 0;text-align:center}
+.errBox h2{margin:0;font-size:1.15rem;font-weight:700}
+.errBox p{margin:10px 0 0;font-size:.9rem}
+.errBox .pill{width:min(220px,100%);margin:28px auto 0;border:1px solid var(--ink)}
 </style>
 </head>
 <body>
+<noscript><p style="padding:48px 20px;text-align:center">이 사이트는 JavaScript가 필요합니다. 브라우저 설정에서 JavaScript를 켠 뒤 다시 접속해 주시기 바랍니다.</p></noscript>
 <div class="bgFx" aria-hidden="true"><div class="bgDots"></div><div class="bgLit"></div></div>
 <main>
   <header class="top">
@@ -1019,7 +1039,11 @@ pc.addEventListener("change", () => { sig = ""; draw(); }); // 창 크기에 따
 renderInfo(); $("#view").innerHTML = skel();
 showUser();
 if (!token && !TEST_MODE) fetch(API + "/api/warm", { cache: "no-store" }).catch(() => {}); // 학번 입력하는 동안 Worker·DB 연결을 미리 준비
-if (token) load().then(tourFirst).catch((e) => { if (!token) return; say(e.message); $("#view").innerHTML = `<p class="empty mut">불러오지 못했습니다. 새로고침해 주시기 바랍니다.</p>`; }); // 정원은 새로고침해야 다시 불러옴
+const errView = () => { const off = !navigator.onLine; return `<div class="errBox" role="alert"><h2>${off ? "인터넷에 연결되어 있지 않습니다" : "영화 목록을 불러오지 못했습니다"}</h2><p class="mut">${off ? "연결을 확인한 뒤 다시 시도해 주시기 바랍니다." : "서버가 일시적으로 응답하지 않을 수 있습니다. 잠시 후 다시 시도해 주시기 바랍니다."}</p><button class="pill" id="errRetry" type="button">다시 시도</button></div>`; };
+const loadInit = () => { $("#view").innerHTML = skel(); return load().then(tourFirst).catch((e) => { if (!token) return; say(e.message); $("#view").innerHTML = errView(); }); }; // 정원은 새로고침해야 다시 불러옴
+document.addEventListener("click", (e) => { if (e.target.closest("#errRetry")) loadInit(); });
+addEventListener("online", () => { if ($("#errRetry")) loadInit(); }); // 인터넷이 다시 연결되면 자동으로 다시 불러옴
+if (token) loadInit();
 </script>
 </body>
 </html>
