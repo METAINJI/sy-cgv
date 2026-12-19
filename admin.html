@@ -295,7 +295,6 @@ button.txt.unc{color:var(--bad)}
       <div class="cell"><label for="start_at">상영 시간</label><input id="start_at" placeholder="예: 12/18 5교시" maxlength="50"></div>
       <div class="cell"><label for="capacity">정원</label><input id="capacity" type="number" min="1" max="500" value="30" required></div>
       <div class="cell full"><label for="poster_url">이미지 링크 (https://로 시작)</label><input id="poster_url" type="url" placeholder="https://..." maxlength="1000"><p class="hint" id="posterHint" aria-live="polite"></p></div>
-      <div class="cell full"><label for="map_url">교내 위치 지도 이미지 링크 (https://로 시작, 선택)</label><input id="map_url" type="url" placeholder="https://..." maxlength="1000"></div>
       <div class="cell full"><label for="description">한 줄 소개</label><textarea id="description" rows="2" maxlength="500"></textarea></div>
       <div class="acts"><button class="solid" id="saveBtn">등록</button><button id="resetBtn" type="button" hidden>수정 취소</button></div>
     </form>
@@ -368,7 +367,7 @@ const deviceId = (() => {
 })();
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "map_url", "description"];
+const FIELDS = ["title", "room", "start_at", "capacity", "poster_url", "description"];
 let pw = sessionStorage.getItem("adminPw") || "", data = [], roster = [], openMv = new Set(), editId = null, dirty = false, saved = []; // 비밀번호는 탭을 닫으면 사라집니다
 const say = (t) => ($("#msg").textContent = t);
 
@@ -438,7 +437,7 @@ function renderRows() {
       ${s.poster_url ? `<img class="thumb" src="${esc(s.poster_url)}" alt="" referrerpolicy="no-referrer" onerror="imgErr(this)">` : `<span class="thumb"></span>`}
       <div class="meta"><strong>${esc(s.title)}</strong>
         <span class="mut">${esc([s.room, s.start_at].filter(Boolean).join(", ")) || "반, 시간 미정"}</span>
-        <span class="mut">예매 ${s.reserved}/${s.capacity}명 · 확정 ${g.cf.length}명${s.map_url ? " · 지도 등록됨" : ""}</span></div></div>
+        <span class="mut">예매 ${s.reserved}/${s.capacity}명 · 확정 ${g.cf.length}명</span></div></div>
     <div class="btns"><button onclick="edit(${s.id})">수정</button><button class="bad" onclick="del(${s.id}, this)">삭제</button></div>
     <div class="rost"><button class="txt rostTog" type="button" data-a="tog" aria-expanded="${open}"><span>확정 ${g.cf.length}명 · 미확정 ${g.wt.length}명</span><span class="car" aria-hidden="true">▾</span></button>${open ? rlist(g) : ""}</div></li>`; }).join("")
     : `<li class="item"><div class="imain mut">아직 등록된 영화가 없습니다. 위 양식으로 첫 영화를 등록하세요.</div></li>`;
