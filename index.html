@@ -230,15 +230,6 @@ html.noscroll{overflow:hidden}
 .tkVal{display:block;margin-top:6px;font-size:clamp(1.2rem,5.4vw,1.55rem);font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .tkBtn{max-width:360px;margin:20px auto 0}
 .tkHint{margin:12px 0 0;font-size:.82rem;text-align:center}
-.mapLine{margin-top:4px}
-.mapLink{display:inline-flex;align-items:center;gap:5px;color:var(--acc);font-size:.84rem;text-decoration:underline;text-underline-offset:3px}
-.mapLink svg{width:14px;height:14px;flex:none}
-.tkStub .tkMapCell{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding-top:20px;padding-bottom:22px}
-.mapBox a{display:block;margin-top:10px;border:1px solid var(--line);background:var(--bg)}
-.mapBox img{display:block;width:100%;max-height:240px;object-fit:contain}
-.mapPh{margin-top:10px;aspect-ratio:2/1;overflow:hidden;background:var(--ph)}
-.sheetMap .mapPh{aspect-ratio:3/1}
-.tkMapHint{margin:8px 0 0;font-size:.78rem}
 .sheetDone{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);font-weight:700}
 .sheetDone.on{display:flex}
 .sheetDone p{margin:0}
@@ -246,8 +237,6 @@ html.noscroll{overflow:hidden}
 .chk circle{stroke-width:1.4;opacity:.35}
 .chk path{stroke-dasharray:1;stroke-dashoffset:1;animation:chk .45s .1s ease-out forwards}
 @keyframes chk{to{stroke-dashoffset:0}}
-.sheetMap{padding:14px 0;border-bottom:1px solid var(--line);text-align:center}
-.sheetMap .mapBox img{max-height:180px}
 .sheetBody{max-height:calc(100dvh - 140px);overflow-y:auto}
 .mineEmpty{max-width:420px;margin:28px auto 0;padding:44px 24px 36px;border:1px dashed var(--line);text-align:center}
 .mineEmpty svg{width:46px;height:46px;color:var(--mut)}
@@ -444,7 +433,6 @@ html[data-tour="sheet"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);ou
       <p class="sheetTip" id="sheetTip" hidden></p>
       <p class="sheetQ" id="sheetQ"></p>
       <div class="sheetInfo" id="sheetInfo"></div>
-      <div class="sheetMap" id="sheetMap"></div>
       <p class="sheetMsg" id="sheetMsg" role="alert"></p>
     </div>
     <div class="sheetBtns">
@@ -550,15 +538,10 @@ const poster = (s) => s.poster_url
   ? `<img src="${esc(s.poster_url)}" alt="${esc(s.title)}" loading="lazy" draggable="false" referrerpolicy="no-referrer" onerror="phFix(this)">`
   : ph(s.title);
 function phFix(img) { const t = document.createElement("template"); t.innerHTML = ph(img.alt); img.replaceWith(t.content.firstChild); }
-const mapOk = (u) => /^https:\/\//i.test(u || ""); // 관리자가 넣은 주소 중 https 만 사용
-const mapPh = () => `<div class="mapPh"><span class="ph" role="img" aria-label="위치 지도 (없음)">${IC.map}<span>지도 준비 중</span></span></div>`;
-const mapBox = (s) => (mapOk(s.map_url) ? `<div class="mapBox"><a href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.room || "상영 장소")} 위치 지도 크게 보기"><img src="${esc(s.map_url)}" alt="${esc(s.room || "상영 장소")} 위치 지도" loading="lazy" referrerpolicy="no-referrer" onerror="mapErr(this)"></a><p class="mut tkMapHint">지도를 누르면 크게 볼 수 있습니다.</p></div>` : mapPh());
-const mapCell = (s) => `<span class="tkLab">${IC.map}상영 위치</span>${mapBox(s)}`;
-const mapLink = (s) => (mapOk(s.map_url) ? `<p class="line mapLine"><a class="mapLink" href="${esc(s.map_url)}" target="_blank" rel="noopener noreferrer">${IC.map}위치 지도 보기</a></p>` : "");
 function meta(s) {
   const m = mine === s.id, left = Math.max(s.remaining, 0);
   const loc = [s.room, s.start_at].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-  return `${loc ? `<p class="line">${loc}</p>` : ""}${mapLink(s)}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">${cf ? "예매 확정" : "예매 완료"}</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
+  return `${loc ? `<p class="line">${loc}</p>` : ""}<p class="line seat${left <= LOW ? " low" : ""}">${m ? `<span class="ok">${cf ? "예매 확정" : "예매 완료"}</span>` : ""}<span>남은 자리 ${left}/${s.capacity}</span></p>`;
 }
 function btn(s) {
   const m = mine === s.id, full = s.remaining <= 0 && !m;
@@ -681,13 +664,8 @@ const IC = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/></svg>',
   ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16a1 1 0 011 1v2.2a2 2 0 000 3.6V16a1 1 0 01-1 1H4a1 1 0 01-1-1v-2.2a2 2 0 000-3.6V8a1 1 0 011-1z"/><path d="M14.5 7v10" stroke-dasharray="2 2.2"/></svg>',
 };
-function mapErr(img) { // 지도 이미지 실패 시 "지도 준비 중" 칸
-  const t = document.createElement("template"); t.innerHTML = mapPh();
-  img.closest(".mapBox").replaceWith(t.content.firstChild);
-}
 function mineHtml() {
   if (first) return skel();
   const s = items.find((x) => x.id === mine);
@@ -695,7 +673,7 @@ function mineHtml() {
   return `<div class="tkWrap"><article class="ticket">
     <div class="tkMain"><span class="tkBadge${cf ? " cf" : ""}">${IC.check}${cf ? "예매 확정" : "예매 완료"}</span><div class="tkPoster">${poster(s)}</div><h2 class="tkTitle">${esc(s.title)}</h2>${s.description ? `<p class="tkDesc">${esc(s.description)}</p>` : ""}</div>
     <div class="tkCut" aria-hidden="true"></div>
-    <div class="tkStub"><div class="tkCell"><span class="tkLab">${IC.pin}상영 반</span><strong class="tkVal">${esc(s.room || "반 미정")}</strong></div><div class="tkCell"><span class="tkLab">${IC.clock}상영 시간</span><strong class="tkVal">${esc(s.start_at || "시간 미정")}</strong></div><div class="tkCell tkMapCell">${mapCell(s)}</div></div>
+    <div class="tkStub"><div class="tkCell"><span class="tkLab">${IC.pin}상영 반</span><strong class="tkVal">${esc(s.room || "반 미정")}</strong></div><div class="tkCell"><span class="tkLab">${IC.clock}상영 시간</span><strong class="tkVal">${esc(s.start_at || "시간 미정")}</strong></div></div>
   </article>
   ${cf
     ? `<div class="cbtn tkBtn">${btn(s)}</div><p class="mut tkHint">예매가 확정되어 변경·취소할 수 없습니다. 바꾸려면 담당자에게 확정 취소를 요청하면 됩니다.</p>`
@@ -760,7 +738,6 @@ function openSheet(type, id, from) {
   const hint = type === "reserve" || type === "change" ? "내 예매에서 예매를 확정하면 됩니다." : "";
   $("#sheetQ").textContent = C[0];
   $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
-  $("#sheetMap").innerHTML = mapCell(s);
   $("#sheetMsg").textContent = ""; $("#sheetDone").classList.remove("on");
   const ok = $("#sheetOk");
   document.querySelectorAll(".sheetBtns .pill").forEach((b) => (b.disabled = false));
@@ -873,10 +850,10 @@ function tourText(step) { // [단계 번호, 제목, 설명]
       if (!m) return `${way} 원하는 영화를 고르면 됩니다.`;
       return b && b.disabled ? `“${esc(m.title)}”은(는) 지금 예매할 수 없습니다. ${way} 다른 영화를 고르면 됩니다.` : `${way} 원하는 영화를 고른 뒤, 아래 [예매하기]를 누르면 됩니다. 지금 영화는 “${esc(m.title)}”입니다.`;
     })()],
-    sheetRes: [2, "예매하기", "영화와 상영 반·시간, 위치 지도를 확인하고 [예매하기]를 누르면 됩니다."],
+    sheetRes: [2, "예매하기", "영화와 상영 반·시간을 확인하고 [예매하기]를 누르면 됩니다."],
     tab: [3, "내 예매로 이동", "예매는 됐지만 아직 확정 전입니다. [내 예매] 탭에서 예매를 확정해야 합니다."],
     home: [3, "상영작으로 이동", "먼저 [상영작] 탭에서 영화를 골라 예매하면 됩니다."],
-    confirm: [4, "예매 확정", "티켓에서 상영 반, 시간, 위치 지도를 확인한 뒤 [예매 확정]을 누르면 됩니다."],
+    confirm: [4, "예매 확정", "티켓에서 상영 반, 시간을 확인한 뒤 [예매 확정]을 누르면 됩니다."],
     sheetCf: [5, "확정 확인", "확정하면 직접 변경·취소할 수 없습니다. 맞다면 [예매 확정]을 누르면 됩니다."],
     sheetCancel: [0, "예매 취소", "취소하면 영화를 처음부터 다시 고를 수 있습니다."],
     done: [5, "예매가 확정되었습니다", "모든 과정이 끝났습니다."],
@@ -942,7 +919,7 @@ function spotBuild(step, part, refresh) { // 강조 화면을 그림 (refresh: �
   else {
     rs = cur0 === "arrows" ? q("#prev, #next") : cur0 === "poster" ? q(lay() === "grid" ? ".grid .card" : ".slide.on").slice(0, 1) : cur0 === "ticket" ? q("#mineView .ticket") : q(TARGET[step]); // 눌러야 할 곳이 여러 개면 모두 강조
     if (!rs.length) return skip();
-    text = { arrows: "좌우 화살표 버튼으로도 영화를 고를 수 있습니다.", poster: lay() === "grid" ? "포스터를 누르면 예매 확인창이 열립니다. 상영 반·시간·남은 자리와 [위치 지도 보기]도 이 카드에서 확인할 수 있습니다." : "포스터를 누르면 예매 확인창이 열립니다. 아래에서 상영 반·시간·남은 자리를 확인하고, [위치 지도 보기]로 상영 장소 지도를 볼 수 있습니다.", ticket: "예매한 영화의 포스터, 상영 반·시간, 상영 위치 지도를 확인할 수 있습니다. 지도를 누르면 크게 볼 수 있습니다." }[cur0] || "";
+    text = { arrows: "좌우 화살표 버튼으로도 영화를 고를 수 있습니다.", poster: lay() === "grid" ? "포스터를 누르면 예매 확인창이 열립니다. 상영 반·시간·남은 자리를 이 카드에서 확인할 수 있습니다." : "포스터를 누르면 예매 확인창이 열립니다. 아래에서 상영 반·시간·남은 자리를 확인할 수 있습니다.", ticket: "예매한 영화의 포스터, 상영 반·시간을 확인할 수 있습니다." }[cur0] || "";
   }
   const holes = holesOf(rs), ring = cur0 === "arrows" || cur0 === "poster" || cur0 === "ticket"; // 눌러야 할 단계만 어둡게+흐리게, 설명 단계는 테두리만
   const box = holes.length ? [Math.min(...holes.map((h) => h[0])), Math.min(...holes.map((h) => h[1])), Math.max(...holes.map((h) => h[2])), Math.max(...holes.map((h) => h[3]))] : null;
