@@ -310,9 +310,11 @@ html.tourOn main{padding-bottom:calc(var(--tp,0px) + 72px)}
 html[data-tour="login"] #loginForm .pill,
 html[data-tour="pick"] .grid .cbtn .pill:not(:disabled):not(.bad),
 html[data-tour="tab"] #tabMine,
-html[data-tour="home"] #tabAll{outline:2px dashed var(--acc);outline-offset:3px}
+html[data-tour="home"] #tabAll{outline:2px dashed var(--acc);outline-offset:3px;animation:trNudge 1.4s ease-in-out infinite}
 html[data-tour="pick"] #dock .pill:not(:disabled):not(.bad),
-html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px}
+html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px;animation:trNudgeIn 1.4s ease-in-out infinite}
+@keyframes trNudge{50%{outline-offset:6px}}
+@keyframes trNudgeIn{50%{outline-offset:-10px}}
 .sheetBody>*,.sheetBtns .pill:first-child{transition:opacity .2s,filter .2s}
 
 /* 모바일: 여백을 넉넉하게, 요소는 조금 작게 */
@@ -575,6 +577,7 @@ function mark() {
   [...t.children].forEach((el, i) => { const x = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (x < d) { d = x; best = i; } });
   cur = best;
   dock();
+  tourSync();
   [...t.children].forEach((el, i) => el.classList.toggle("on", i === best));
   $("#prev").disabled = best === 0;
   $("#next").disabled = best === items.length - 1;
@@ -788,7 +791,7 @@ dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 
 applyTheme();
 
 // 사용 방법
-let tourOn = false, tourCf0 = false, tourRaf = 0, sheetType = null;
+let tourOn = false, tourCf0 = false, tourRaf = 0, sheetType = null, tourStart = null; // tourStart: 처음 본 영화
 const tourSeen = () => { try { return localStorage.getItem("tour"); } catch { return "1"; } };
 const tourMark = () => { try { localStorage.setItem("tour", "1"); } catch {} };
 const tourSync = () => { if (tourOn && !tourRaf) tourRaf = requestAnimationFrame(() => { tourRaf = 0; tourRender(); }); };
@@ -804,7 +807,7 @@ function tourStep() { // 지금 화면 상태에서 다음에 할 일을 정함
   return mine === null ? "home" : "confirm";
 }
 function tourText(step) {
-  const way = lay() === "grid" ? "보고 싶은 영화의" : "좌우로 넘겨 영화를 고른 뒤";
+  const way = lay() === "grid" ? "보고 싶은 영화의" : "다 골랐으면";
   return {
     login: "학번과 이름으로 로그인하면 예매할 수 있습니다.",
     wait: "영화 목록을 불러오는 중입니다.",
@@ -826,10 +829,17 @@ function tourRender() {
   if (!tourOn) return;
   const el = $("#tour"), tip = $("#sheetTip"), step = tourStep(), text = tourText(step);
   const inSheet = sheetOpen();
-  document.documentElement.dataset.tour = step; // 점선 테두리 표시
+  let swipe = false; // 아직 영화를 넘기기 전
+  if (step === "pick" && lay() === "card" && items.length > 1) {
+    if (tourStart === null) tourStart = cur;
+    if (cur !== tourStart) tourStart = -1;
+    swipe = tourStart !== -1;
+  }
+  document.documentElement.dataset.tour = swipe ? "swipe" : step; // 점선 테두리 표시
+  const msg = swipe ? "좌우로 스와이프해서 원하는 영화를 골라 주세요." : text;
   tip.textContent = inSheet && step.startsWith("sheet") ? text : ""; tip.hidden = !tip.textContent; // 확인창 안에 표시
   if (inSheet) { el.classList.remove("open"); return; }
-  const html = `<p class="trText">${text}</p><button class="txt" type="button" data-x aria-label="안내 닫기">닫기</button>`;
+  const html = `<p class="trText">${msg}</p><button class="txt" type="button" data-x aria-label="안내 닫기">닫기</button>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   tourPlace(el);
 }
@@ -840,7 +850,7 @@ function tourPlace(el) { // 예매 바 위에 배치
   root.classList.add("tourOn"); root.style.setProperty("--tp", el.offsetHeight + "px");
 }
 function openTour() { // 푸터의 [사용 방법 보기]
-  tourOn = true; tourCf0 = cf;
+  tourOn = true; tourCf0 = cf; tourStart = null;
   tourMark(); tourRender();
 }
 const tourFirst = () => { if (!tourSeen()) { tourOn = true; tourCf0 = cf; tourRender(); } }; // 첫 방문
