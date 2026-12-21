@@ -303,10 +303,16 @@ html.ro .poster.off,html.ro .gp.off{cursor:not-allowed}
 .footHelp .txt{min-height:44px;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .tour{position:fixed;left:12px;right:12px;bottom:calc(var(--tb,0px) + 8px + env(safe-area-inset-bottom));z-index:40;max-width:440px;margin:0 auto;display:flex;align-items:flex-start;gap:4px;padding:8px 4px 8px 14px;border:1px solid var(--line);background:var(--bg);visibility:hidden}
 .tour.open{visibility:visible}
-.trText{flex:1;margin:0;padding:6px 0;color:var(--mut);font-size:.84rem;line-height:1.55}
-.tour .txt{flex:none;min-width:40px;min-height:32px;padding:0;color:var(--mut);font-size:.8rem}
+.trText{flex:1;margin:0;padding:6px 0;color:var(--ink);font-size:.84rem;line-height:1.55}
+.tour .txt{flex:none;min-width:40px;min-height:32px;padding:0;color:var(--ink);font-size:.8rem}
 html.tourOn main{padding-bottom:calc(var(--tp,0px) + 72px)}
-.sheetTip{margin:0 0 12px;color:var(--mut);font-size:.84rem}
+.sheetTip{margin:0 0 12px;color:var(--ink);font-size:.84rem}
+html[data-tour="login"] #loginForm .pill,
+html[data-tour="pick"] .grid .cbtn .pill:not(:disabled):not(.bad),
+html[data-tour="tab"] #tabMine,
+html[data-tour="home"] #tabAll{outline:2px dashed var(--acc);outline-offset:3px}
+html[data-tour="pick"] #dock .pill:not(:disabled):not(.bad),
+html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px}
 .sheetBody>*,.sheetBtns .pill:first-child{transition:opacity .2s,filter .2s}
 
 /* 모바일: 여백을 넉넉하게, 요소는 조금 작게 */
@@ -820,6 +826,7 @@ function tourRender() {
   if (!tourOn) return;
   const el = $("#tour"), tip = $("#sheetTip"), step = tourStep(), text = tourText(step);
   const inSheet = sheetOpen();
+  document.documentElement.dataset.tour = step; // 점선 테두리 표시
   tip.textContent = inSheet && step.startsWith("sheet") ? text : ""; tip.hidden = !tip.textContent; // 확인창 안에 표시
   if (inSheet) { el.classList.remove("open"); return; }
   const html = `<p class="trText">${text}</p><button class="txt" type="button" data-x aria-label="안내 닫기">닫기</button>`;
@@ -838,7 +845,7 @@ function openTour() { // 푸터의 [사용 방법 보기]
 }
 const tourFirst = () => { if (!tourSeen()) { tourOn = true; tourCf0 = cf; tourRender(); } }; // 첫 방문
 function closeTour() {
-  tourMark(); tourOn = false;
+  tourMark(); tourOn = false; delete document.documentElement.dataset.tour;
   $("#tour").classList.remove("open"); document.documentElement.classList.remove("tourOn"); $("#sheetTip").hidden = true;
 }
 $("#tour").onclick = (e) => { if (e.target.closest("[data-x]")) closeTour(); };
