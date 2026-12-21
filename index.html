@@ -844,10 +844,11 @@ function tourRender() {
   const msg = swipe ? "좌우로 스와이프하여 원하는 영화를 선택해 주세요." : text;
   tip.textContent = inSheet && step.startsWith("sheet") ? text : ""; tip.hidden = !tip.textContent; // 확인창 안에 표시
   swipeHint(swipe);
-  if (inSheet) { el.classList.remove("open"); return; }
+  if (inSheet) { el.classList.remove("open"); tourScroll(swipe ? "swipe" : step); return; }
   const html = `<p class="trText">${msg}</p><button class="txt" type="button" data-x aria-label="안내 닫기">닫기</button>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   tourPlace(el);
+  tourScroll(swipe ? "swipe" : step);
 }
 function swipeHint(on) { // 포스터 위 스와이프 표시
   let h = $(".swipeHint");
@@ -861,6 +862,24 @@ function swipeHint(on) { // 포스터 위 스와이프 표시
   const r = poster.getBoundingClientRect();
   h.style.top = r.top - stage.getBoundingClientRect().top + r.height / 2 + "px";
 }
+const SCROLL_TO = { login: "#loginForm .pill", swipe: ".stage .poster", pick: ".grid .cbtn .pill:not(:disabled):not(.bad)",
+  tab: "#tabMine", home: "#tabAll", sheetRes: "#sheetOk" };
+let tourSeenKey = "", tourTimer = 0;
+function tourScroll(key) { // 단계마다 한 번만
+  if (key === tourSeenKey) return;
+  clearTimeout(tourTimer);
+  tourTimer = setTimeout(() => {
+    const t = SCROLL_TO[key] && $(SCROLL_TO[key]);
+    if (!tourOn || !t || !t.getClientRects().length) return;
+    tourSeenKey = key;
+    const r = t.getBoundingClientRect(), card = $("#tour");
+    const bottom = card.classList.contains("open") ? card.getBoundingClientRect().top : innerHeight;
+    if (r.top >= 8 && r.bottom <= bottom - 8) return; // 이미 보임
+    const behavior = matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth";
+    if (key.startsWith("sheet")) t.scrollIntoView({ block: "nearest", behavior });
+    else scrollBy({ top: r.top + r.height / 2 - bottom / 2, behavior });
+  }, 200);
+}
 function tourPlace(el) { // 예매 바 위에 배치
   const dk = $("#dock"), root = document.documentElement;
   el.style.setProperty("--tb", (dk.hidden ? 0 : dk.offsetHeight) + "px");
@@ -868,7 +887,7 @@ function tourPlace(el) { // 예매 바 위에 배치
   root.classList.add("tourOn"); root.style.setProperty("--tp", el.offsetHeight + "px");
 }
 function openTour() { // 푸터의 [사용 방법 보기]
-  tourOn = true; tourCf0 = cf; tourStart = null;
+  tourOn = true; tourCf0 = cf; tourStart = null; tourSeenKey = "";
   tourMark(); tourRender();
 }
 const tourFirst = () => { if (!tourSeen()) { tourOn = true; tourCf0 = cf; tourRender(); } }; // 첫 방문
