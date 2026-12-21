@@ -315,6 +315,11 @@ html[data-tour="pick"] #dock .pill:not(:disabled):not(.bad),
 html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc);outline-offset:-6px;animation:trNudgeIn 1.4s ease-in-out infinite}
 @keyframes trNudge{50%{outline-offset:6px}}
 @keyframes trNudgeIn{50%{outline-offset:-10px}}
+.swipeHint{position:absolute;left:50%;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 10px;background:rgba(0,0,0,.6);color:#fff;font-size:.9rem;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
+.swipeHint b{animation:swL 1s ease-in-out infinite}
+.swipeHint b:last-child{animation-name:swR}
+@keyframes swL{50%{transform:translateX(-6px)}}
+@keyframes swR{50%{transform:translateX(6px)}}
 .sheetBody>*,.sheetBtns .pill:first-child{transition:opacity .2s,filter .2s}
 
 /* 모바일: 여백을 넉넉하게, 요소는 조금 작게 */
@@ -809,13 +814,13 @@ function tourStep() { // 지금 화면 상태에서 다음에 할 일을 정함
 function tourText(step) {
   const way = lay() === "grid" ? "보고 싶은 영화의" : "다 골랐으면";
   return {
-    login: "학번과 이름으로 로그인하면 예매할 수 있습니다.",
+    login: "학번과 이름을 입력하고 로그인해 주세요.",
     wait: "영화 목록을 불러오는 중입니다.",
-    pick: `${way} [예매하기]를 누르면 됩니다.`,
+    pick: `${way} [예매하기]를 눌러 주세요.`,
     sheetRes: "영화와 상영 반·시간을 확인해 주세요.",
     tab: "아직 확정 전입니다. [내 예매] 탭에서 확정할 수 있습니다.",
     home: "[상영작] 탭에서 영화를 먼저 예매해 주세요.",
-    confirm: "상영 반·시간을 확인하고 [예매 확정]을 누르면 끝납니다.",
+    confirm: "상영 반·시간을 확인하고 [예매 확정]을 눌러 주세요.",
     sheetCf: "확정 후에는 직접 변경·취소할 수 없습니다.",
     sheetCancel: "취소하면 영화를 다시 고를 수 있습니다.",
     done: "예매가 확정되었습니다.",
@@ -838,10 +843,23 @@ function tourRender() {
   document.documentElement.dataset.tour = swipe ? "swipe" : step; // 점선 테두리 표시
   const msg = swipe ? "좌우로 스와이프해서 원하는 영화를 골라 주세요." : text;
   tip.textContent = inSheet && step.startsWith("sheet") ? text : ""; tip.hidden = !tip.textContent; // 확인창 안에 표시
+  swipeHint(swipe);
   if (inSheet) { el.classList.remove("open"); return; }
   const html = `<p class="trText">${msg}</p><button class="txt" type="button" data-x aria-label="안내 닫기">닫기</button>`;
   if (el.innerHTML !== html) el.innerHTML = html;
   tourPlace(el);
+}
+function swipeHint(on) { // 포스터 위 스와이프 표시
+  let h = $(".swipeHint");
+  const stage = $(".stage"), poster = $(".stage .poster");
+  if (!on || !stage || !poster) { if (h) h.remove(); return; }
+  if (!h) {
+    h = document.createElement("div"); h.className = "swipeHint"; h.setAttribute("aria-hidden", "true");
+    h.innerHTML = "<b>←</b><span>좌우로 스와이프</span><b>→</b>";
+    stage.style.position = "relative"; stage.appendChild(h);
+  }
+  const r = poster.getBoundingClientRect();
+  h.style.top = r.top - stage.getBoundingClientRect().top + r.height / 2 + "px";
 }
 function tourPlace(el) { // 예매 바 위에 배치
   const dk = $("#dock"), root = document.documentElement;
@@ -855,7 +873,7 @@ function openTour() { // 푸터의 [사용 방법 보기]
 }
 const tourFirst = () => { if (!tourSeen()) { tourOn = true; tourCf0 = cf; tourRender(); } }; // 첫 방문
 function closeTour() {
-  tourMark(); tourOn = false; delete document.documentElement.dataset.tour;
+  tourMark(); tourOn = false; delete document.documentElement.dataset.tour; swipeHint(false);
   $("#tour").classList.remove("open"); document.documentElement.classList.remove("tourOn"); $("#sheetTip").hidden = true;
 }
 $("#tour").onclick = (e) => { if (e.target.closest("[data-x]")) closeTour(); };
