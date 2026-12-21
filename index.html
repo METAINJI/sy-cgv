@@ -812,7 +812,7 @@ function tourStep() { // 지금 화면 상태에서 다음에 할 일을 정함
   return mine === null ? "home" : "confirm";
 }
 function tourText(step) {
-  const way = lay() === "grid" ? "보고 싶은 영화의" : "다 골랐으면";
+  const way = lay() === "grid" ? "원하는 영화의" : "원하는 영화를 선택한 후";
   return {
     login: "학번과 이름을 입력하고 로그인해 주세요.",
     wait: "영화 목록을 불러오는 중입니다.",
@@ -841,7 +841,7 @@ function tourRender() {
     swipe = tourStart !== -1;
   }
   document.documentElement.dataset.tour = swipe ? "swipe" : step; // 점선 테두리 표시
-  const msg = swipe ? "좌우로 스와이프해서 원하는 영화를 골라 주세요." : text;
+  const msg = swipe ? "좌우로 스와이프하여 원하는 영화를 선택해 주세요." : text;
   tip.textContent = inSheet && step.startsWith("sheet") ? text : ""; tip.hidden = !tip.textContent; // 확인창 안에 표시
   swipeHint(swipe);
   if (inSheet) { el.classList.remove("open"); return; }
