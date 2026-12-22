@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>관리자 대시보드</title>
+<meta name="theme-color" id="themeColor" content="#ffffff">
+<script>addEventListener("DOMContentLoaded",()=>{const h=document.documentElement,f=()=>document.getElementById("themeColor").content=h.dataset.theme==="dark"?"#111827":"#ffffff";f();new MutationObserver(f).observe(h,{attributeFilter:["data-theme"]})})</script>
 <link rel="preload" href="fonts/NanumSquareRoundR.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/NanumSquareRoundB.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var m=localStorage.getItem("theme");document.documentElement.dataset.theme=m==="dark"||m==="light"?m:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"}catch(e){}</script>
@@ -249,12 +251,43 @@ button.rostTog{display:flex;align-items:center;justify-content:space-between;gap
 button.txt.unc{color:var(--bad)}
 .rl button.unc{min-height:36px}
 .meta button.unc{align-self:flex-start;min-height:32px;padding:0}
+/* 공통 상단·배경 (예매·관리자·404 동일하게 유지) */
+:root{--m:20px;--dot:rgba(17,24,39,.11);--halo:0 0 2px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 10px var(--bg)}
+:root[data-theme="dark"]{--dot:rgba(231,232,234,.09)}
+html{scrollbar-gutter:stable}
+body{max-width:1000px;line-height:1.65}
+@media (min-width:720px){:root{--m:32px}body{max-width:1200px}}
+.top{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:68px}
+.topR,.who{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 4px}
+.who{gap:0 12px;font-size:.9rem}
+.who a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.sub .cur,.sub .tab{padding:13px 2px;font-size:.95rem;line-height:1.65}
+.themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+/* 배경 점 무늬 */
+.bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
+.bgDots,.bgLit{position:absolute;inset:-24px 0;transform:translate3d(0,var(--p2,0px),0)}
+.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
+.lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
+@media (max-width:719px){.bgFx{opacity:.6}}
+/* 글자 주변만 배경색으로 비워 점 무늬와 겹치지 않게 함 */
+.top,.sub,main h2,.lead,.msg,#msg,.gate,.note,.hint,label,.cell,.item,.t,.more,.count,.empty,.errBox,.foot,.tkHint,.svNow,.svCap,.svTop,.nf h2,.desc{text-shadow:var(--halo)}
+.pill,button.solid,.themeMenu,.tag,.ph{text-shadow:none}
+/* 페이지 이동 시 부드럽게 전환 */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.top{view-transition-name:top}
 </style>
 </head>
 <body>
+<div class="bgFx" aria-hidden="true"><div class="bgDots"></div><div class="bgLit"></div></div>
 <header class="top">
-  <h1 class="logo"><img src="logo.svg" alt="관리자 대시보드" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
-  <div class="theme">
+  <h1 class="logo"><img src="logo.svg" alt="학기말 영화 상영" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
+  <div class="topR">
+    <div class="who" id="tools" hidden>
+      <a href="index.html">예매 페이지</a>
+      <button class="txt" id="logoutBtn" type="button">로그아웃</button>
+    </div>
+    <div class="theme">
         <button class="txt" id="themeBtn" type="button" aria-label="화면 모드" title="화면 모드" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <div class="themeMenu" id="themeMenu" role="group" aria-label="화면 모드" hidden>
           <button type="button" data-mode="system">기기 설정</button>
@@ -262,6 +295,7 @@ button.txt.unc{color:var(--bad)}
           <button type="button" data-mode="dark">다크</button>
         </div>
       </div>
+  </div>
 </header>
 <nav class="sub">
   <span class="cur" id="curLabel">관리자</span>
@@ -269,10 +303,6 @@ button.txt.unc{color:var(--bad)}
     <button class="tab" type="button" data-tab="movies" aria-selected="true">영화 관리</button>
     <button class="tab" type="button" data-tab="students" aria-selected="false">학생 관리</button>
     <button class="tab" type="button" data-tab="status" aria-selected="false">서버 상태</button>
-  </div>
-  <div class="tools" id="tools" hidden>
-    <a href="index.html">예매 페이지 보기</a>
-    <button class="txt" id="logoutBtn" type="button">로그아웃</button>
   </div>
 </nav>
 
@@ -970,6 +1000,31 @@ dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 
 applyTheme();
 
 pw ? load() : show(false);
+
+// 배경 효과
+{
+// 배경 점 시차 (스크롤보다 느리게 움직임)
+const bgFx = document.querySelector(".bgFx"), still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+let pt = false;
+function par() {
+  pt = false;
+  const y = still() ? 0 : scrollY;
+  bgFx.style.setProperty("--p2", -(y * .5 % 24) + "px"); // 점 격자는 24px마다 반복되므로 끝없이 이어짐
+}
+addEventListener("scroll", () => { if (!pt) { pt = true; requestAnimationFrame(par); } }, { passive: true });
+
+// 클릭 효과 (배경 점이 클릭한 자리에서 퍼지며 켜짐)
+document.addEventListener("click", (e) => {
+  if ((!e.clientX && !e.clientY) || still()) return;
+  const box = bgFx.querySelector(".bgLit"), r = box.getBoundingClientRect(), x = e.clientX - r.left - 120, y = e.clientY - r.top - 120;
+  if (y + 120 > r.height) return;
+  const d = document.createElement("i"); d.className = "lit";
+  d.style.cssText = `left:${x}px;top:${y}px;background-position:${-x}px ${-y}px`;
+  box.append(d);
+  d.animate([{ opacity: .75, maskSize: "40px 40px", webkitMaskSize: "40px 40px" }, { opacity: 0, maskSize: "240px 240px", webkitMaskSize: "240px 240px" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+  setTimeout(() => d.remove(), 950);
+});
+}
 </script>
 </body>
 </html>
