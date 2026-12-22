@@ -348,6 +348,32 @@ html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc)
 .errBox h2{margin:0;font-size:1.15rem;font-weight:700}
 .errBox p{margin:10px 0 0;font-size:.9rem}
 .errBox .pill{width:min(220px,100%);margin:28px auto 0;border:1px solid var(--ink)}
+/* 공통 상단·배경 (예매·관리자·404 동일하게 유지) */
+:root{--m:20px;--dot:rgba(17,24,39,.11);--halo:0 0 2px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 10px var(--bg)}
+:root[data-theme="dark"]{--dot:rgba(231,232,234,.09)}
+html{scrollbar-gutter:stable}
+body{max-width:1000px;line-height:1.65}
+@media (min-width:720px){:root{--m:32px}body{max-width:1200px}}
+.top{position:relative;z-index:30;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;min-height:68px}
+.topR,.who{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 4px}
+.who{gap:0 12px;font-size:.9rem}
+.who a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.sub .cur,.sub .tab{padding:13px 2px;font-size:.95rem;line-height:1.65}
+.themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+/* 배경 점 무늬 */
+.bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
+.bgDots,.bgLit{position:absolute;inset:-24px 0;transform:translate3d(0,var(--p2,0px),0)}
+.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
+.lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
+@media (max-width:719px){.bgFx{opacity:.6}}
+/* 글자 주변만 배경색으로 비워 점 무늬와 겹치지 않게 함 */
+.top,.sub,main h2,.lead,.msg,#msg,.gate,.note,.hint,label,.cell,.item,.t,.more,.count,.empty,.errBox,.foot,.tkHint,.svNow,.svCap,.svTop,.nf h2,.desc{text-shadow:var(--halo)}
+.pill,button.solid,.themeMenu,.tag,.ph{text-shadow:none}
+/* 페이지 이동 시 부드럽게 전환 */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.top{view-transition-name:top}
+#gateSub:has(+ .gate[hidden]){display:none}
 </style>
 </head>
 <body>
@@ -371,6 +397,8 @@ html[data-tour="sheetRes"] #sheetOk:not(:disabled){outline:2px dashed var(--acc)
       </div>
     </div>
   </header>
+
+  <nav class="sub" id="gateSub"><span class="cur">로그인</span></nav>
 
   <section class="gate" id="gate" hidden>
     <h2>로그인</h2>
