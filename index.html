@@ -115,6 +115,8 @@ html.noscroll{overflow:hidden}
 .sheetInfo .info{flex:1;min-width:0;font-size:.88rem}
 .sheetInfo h2{margin:0;font-size:1rem}
 .sheetInfo .line{justify-content:flex-start}
+.sheetInfo{flex-wrap:wrap}
+.sheetDesc{flex:0 0 100%;margin:0;color:var(--mut);font-size:.88rem;white-space:pre-line;overflow-wrap:anywhere}
 .sheetMsg{min-height:1.6em;margin:12px 0 0;color:var(--bad);font-size:.88rem}
 .sheetBtns{display:grid;grid-template-columns:1fr 2fr;border-top:1px solid var(--line)}
 .sheetBtns .pill{min-height:var(--dock);font-size:1rem}
@@ -368,9 +370,9 @@ body{max-width:1000px;line-height:1.65}
 #gateSub:has(+ .gate[hidden]){display:none}
 /* 상단 고정 */
 .top,.sub{position:sticky;background:var(--bg)}
-.top{top:0;z-index:30;padding-top:env(safe-area-inset-top)}
-.sub{top:var(--topH,68px);z-index:25}
-html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
+.top{top:0;z-index:30;min-height:calc(84px + env(safe-area-inset-top));padding-top:calc(16px + env(safe-area-inset-top))}
+.sub{top:var(--topH,84px);z-index:25}
+html{scroll-padding-top:calc(var(--topH,84px) + 60px)}
 /* 터치 반응 */
 *{-webkit-tap-highlight-color:transparent}
 .txt:active,.tab:active{opacity:.55}
@@ -753,7 +755,7 @@ function openSheet(type, id, from) {
   sheetFrom = from; sheetType = type;
   const hint = type === "reserve" || type === "change" ? "내 예매에서 예매를 확정하면 됩니다." : "";
   $("#sheetQ").textContent = C[0];
-  $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
+  $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>${(type === "reserve" || type === "change") && s.description ? `<p class="sheetDesc">${esc(s.description)}</p>` : ""}`;
   $("#sheetMsg").textContent = ""; $("#sheetDone").classList.remove("on");
   const ok = $("#sheetOk");
   document.querySelectorAll(".sheetBtns .pill").forEach((b) => (b.disabled = false));
