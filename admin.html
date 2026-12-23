@@ -80,11 +80,6 @@ button.solid:disabled{background:var(--line);box-shadow:none}
 }
 
 /* 로그인 */
-.login{display:grid;grid-template-columns:1fr auto;gap:0 16px;margin-top:16px;border:0}
-.login input{min-width:0;height:52px;padding:0 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:linear-gradient(var(--ink),var(--ink)) no-repeat 0 100%/0 2px;background-origin:border-box;color:var(--ink);font:inherit;transition:background-size .3s cubic-bezier(.2,.7,.2,1)}
-.login input::placeholder{color:var(--mut)}
-.login input:focus{outline:none;background-size:100% 2px}
-.login button{height:52px;padding:0 28px}
 
 /* 등록 양식 (칸이 선으로 나뉘고 아래 버튼은 가로로 꽉 참) */
 .spec{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;border:0}
@@ -286,6 +281,14 @@ html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
 #refreshBtn{display:grid;place-items:center;width:44px;padding:0}
 #refreshBtn.spin svg{animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.login{margin-top:16px}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;border:1px dashed var(--mut);text-align:center;cursor:pointer;transition:border-color .2s,background-color .2s}
+.drop svg{margin-bottom:8px}
+.drop small{color:var(--mut);font-size:.85rem}
+.drop.over{border:1px solid var(--ink);background:var(--line)}
+.drop:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+@media (hover:hover){.drop:hover{border-color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -320,10 +323,14 @@ html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
 <main>
   <p class="lead mut">영화 등록과 수정, 반 이름 설정, 예매 명단 내려받기, 학생(학번·이름) 명단과 예매 확정 현황 관리를 할 수 있습니다.</p>
 
-  <form class="login" id="loginForm">
-    <input id="pw" type="password" maxlength="100" placeholder="관리자 비밀번호" autocomplete="current-password" aria-label="관리자 비밀번호" required>
-    <button class="solid">로그인</button>
-  </form>
+  <div class="login" id="loginForm">
+    <label class="drop" id="drop">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v5h16v-5"/></svg>
+      <strong id="dropText">키 파일을 끌어다 놓으세요</strong>
+      <small>또는 눌러서 파일 선택</small>
+      <input id="keyFile" type="file">
+    </label>
+  </div>
   <p id="msg" role="status"></p>
 
   <div id="panel" hidden>
@@ -444,7 +451,7 @@ async function api(path, opts = {}) {
   return d;
 }
 function show(on) { $("#panel").hidden = !on; $("#loginForm").hidden = on; $("#tools").hidden = !on; $("#tabs").hidden = !on; $("#curLabel").hidden = on; if (!on) { Mon.stop(); showTab("movies"); } }
-function logout(m = "") { dirty = false; pw = ""; sessionStorage.removeItem("adminPw"); show(false); say(m); }
+function logout(m = "") { m = m.replace("비밀번호가", "키 파일이"); dirty = false; pw = ""; sessionStorage.removeItem("adminPw"); show(false); say(m); }
 
 async function load() {
   try {
@@ -674,14 +681,26 @@ $("#csvBtn").onclick = () => act($("#csvBtn"), "불러오는 중...", async () =
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv" })); a.download = "예매명단.csv"; a.click();
 });
-$("#loginForm").onsubmit = (e) => {
-  e.preventDefault();
-  act($("#loginForm button"), "로그인 중...", async () => {
-    pw = $("#pw").value; $("#pw").value = "";
+// 키 파일 로그인
+function enter(f) {
+  if (!f) return;
+  act($("#dropText"), "로그인 중...", async () => {
+    const key = f.size <= 1024 ? (await f.text()).trim() : "";
+    if (!/^[\x21-\x7e]{32,200}$/.test(key)) return say("올바른 키 파일이 아닙니다.");
+    say(""); pw = key;
     await load();
     if (!$("#panel").hidden) sessionStorage.setItem("adminPw", pw);
   });
-};
+}
+$("#keyFile").onchange = (e) => { enter(e.target.files[0]); e.target.value = ""; };
+// 드래그 앤 드롭 (영역 밖에 놓아도 파일이 열리지 않게 함)
+for (const type of ["dragover", "dragleave", "drop"]) addEventListener(type, (e) => {
+  if ($("#loginForm").hidden || (type !== "dragleave" && !e.dataTransfer.types.includes("Files"))) return;
+  e.preventDefault();
+  const inside = $("#drop").contains(type === "dragleave" ? e.relatedTarget : e.target);
+  $("#drop").classList.toggle("over", type !== "drop" && inside);
+  if (type === "drop" && inside) enter(e.dataTransfer.files[0]);
+});
 $("#logoutBtn").onclick = () => logout();
 
 // ---------- 학생 관리 ----------
