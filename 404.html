@@ -98,6 +98,16 @@ body{max-width:1000px;line-height:1.65}
 /* 페이지 이동 시 부드럽게 전환 */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 .top{view-transition-name:top}
+/* 상단 고정 */
+.top,.sub{position:sticky;background:var(--bg)}
+.top{top:0;z-index:30;padding-top:env(safe-area-inset-top)}
+.sub{top:var(--topH,68px);z-index:25}
+html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
+/* 터치 반응 */
+*{-webkit-tap-highlight-color:transparent}
+.txt:active,.tab:active{opacity:.55}
+.fx{color:var(--fill-ink)!important;border-color:var(--fill)!important}
+.fx::before{transform:scaleX(1)!important;transform-origin:left center!important;transition:transform .35s cubic-bezier(.2,.7,.2,1)!important}
 </style>
 </head>
 <body>
@@ -164,6 +174,21 @@ document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closes
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); tbtn.focus(); } });
 dq.addEventListener("change", applyTheme); // 기기 설정이 바뀌면 자동 반영
 applyTheme();
+
+// 상단 높이에 맞춰 메뉴 줄 위치 지정
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--topH", e.target.offsetHeight + "px")).observe(document.querySelector(".top"));
+// 터치 화면: 버튼 효과가 끝난 뒤 실행
+addEventListener("click", (e) => {
+  const b = e.target.closest?.('.home,.themeMenu button');
+  if (!b || b.disabled || !e.isTrusted || !e.detail || !matchMedia("(hover:none)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (b.classList.contains("fx")) return;
+  b.classList.add("fx");
+  setTimeout(() => {
+    if (b.isConnected && !b.closest(".sheetWrap:not(.open)")) b.click();
+    setTimeout(() => b.classList.remove("fx"), 150);
+  }, 370);
+}, true);
 </script>
 </body>
 </html>
