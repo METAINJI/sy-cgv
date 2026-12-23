@@ -252,8 +252,7 @@ button.txt.unc{color:var(--bad)}
 .rl button.unc{min-height:36px}
 .meta button.unc{align-self:flex-start;min-height:32px;padding:0}
 /* 공통 상단·배경 (예매·관리자·404 동일하게 유지) */
-:root{--m:20px;--dot:rgba(17,24,39,.11);--halo:0 0 2px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg),0 0 10px var(--bg)}
-:root[data-theme="dark"]{--dot:rgba(231,232,234,.09)}
+:root{--m:20px}
 html{scrollbar-gutter:stable}
 body{max-width:1000px;line-height:1.65}
 @media (min-width:720px){:root{--m:32px}body{max-width:1200px}}
@@ -264,15 +263,11 @@ body{max-width:1000px;line-height:1.65}
 .sub .cur,.sub .tab{padding:13px 2px;font-size:.95rem;line-height:1.65}
 .themeMenu{transform-origin:100% 0;animation:pop .16s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(-4px) scale(.97)}}
-/* 배경 점 무늬 */
+/* 터치 효과 */
 .bgFx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%);mask-image:linear-gradient(transparent 0,#000 80px,#000 calc(100% - 80px),transparent 100%)}
-.bgDots,.bgLit{position:absolute;inset:-24px 0;transform:translate3d(0,var(--p2,0px),0)}
-.bgDots{background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:24px 24px;-webkit-mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,#000 30%,transparent 100%)}
+.bgLit{position:absolute;inset:-24px 0}
 .lit{position:absolute;width:240px;height:240px;background-image:radial-gradient(var(--acc) 1.3px,transparent 2px);background-size:24px 24px;-webkit-mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat;mask:radial-gradient(circle,#000 40%,transparent 70%) center/240px 240px no-repeat}
 @media (max-width:719px){.bgFx{opacity:.6}}
-/* 글자 주변만 배경색으로 비워 점 무늬와 겹치지 않게 함 */
-.top,.sub,main h2,.lead,.msg,#msg,.gate,.note,.hint,label,.cell,.item,.t,.more,.count,.empty,.errBox,.foot,.tkHint,.svNow,.svCap,.svTop,.nf h2,.desc{text-shadow:var(--halo)}
-.pill,button.solid,.themeMenu,.tag,.ph{text-shadow:none}
 /* 페이지 이동 시 부드럽게 전환 */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 .top{view-transition-name:top}
@@ -294,7 +289,7 @@ html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
 </style>
 </head>
 <body>
-<div class="bgFx" aria-hidden="true"><div class="bgDots"></div><div class="bgLit"></div></div>
+<div class="bgFx" aria-hidden="true"><div class="bgLit"></div></div>
 <header class="top">
   <h1 class="logo"><img src="logo.svg" alt="학기말 영화 상영" onerror="this.replaceWith(document.createTextNode(this.alt))"></h1>
   <div class="topR">
@@ -1019,18 +1014,9 @@ pw ? load() : show(false);
 
 // 배경 효과
 {
-// 배경 점 시차 (스크롤보다 느리게 움직임)
 const bgFx = document.querySelector(".bgFx"), still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
-let pt = false;
-function par() {
-  pt = false;
-  const y = still() ? 0 : scrollY;
-  bgFx.style.setProperty("--p2", -(y * .5 % 24) + "px"); // 점 격자는 24px마다 반복되므로 끝없이 이어짐
-}
-addEventListener("scroll", () => { if (!pt) { pt = true; requestAnimationFrame(par); } }, { passive: true });
-
-// 클릭 효과 (배경 점이 클릭한 자리에서 퍼지며 켜짐)
-document.addEventListener("click", (e) => {
+// 클릭 효과 (누른 자리에서 점이 퍼짐)
+addEventListener("click", (e) => {
   if ((!e.clientX && !e.clientY) || still()) return;
   const box = bgFx.querySelector(".bgLit"), r = box.getBoundingClientRect(), x = e.clientX - r.left - 120, y = e.clientY - r.top - 120;
   if (y + 120 > r.height) return;
@@ -1039,7 +1025,7 @@ document.addEventListener("click", (e) => {
   box.append(d);
   d.animate([{ opacity: .75, maskSize: "40px 40px", webkitMaskSize: "40px 40px" }, { opacity: 0, maskSize: "240px 240px", webkitMaskSize: "240px 240px" }], { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
   setTimeout(() => d.remove(), 950);
-});
+}, true);
 }
 
 // 상단 높이에 맞춰 메뉴 줄 위치 지정
