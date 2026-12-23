@@ -276,6 +276,21 @@ body{max-width:1000px;line-height:1.65}
 /* 페이지 이동 시 부드럽게 전환 */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 .top{view-transition-name:top}
+/* 상단 고정 */
+.top,.sub{position:sticky;background:var(--bg)}
+.top{top:0;z-index:30;padding-top:env(safe-area-inset-top)}
+.sub{top:var(--topH,68px);z-index:25}
+html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
+/* 터치 반응 */
+*{-webkit-tap-highlight-color:transparent}
+.txt:active,.tab:active{opacity:.55}
+.fx{color:var(--fill-ink)!important;border-color:var(--fill)!important}
+.fx::before{transform:scaleX(1)!important;transform-origin:left center!important;transition:transform .35s cubic-bezier(.2,.7,.2,1)!important}
+
+.who{gap:0 8px}
+#refreshBtn{display:grid;place-items:center;width:44px;padding:0}
+#refreshBtn.spin svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -286,6 +301,7 @@ body{max-width:1000px;line-height:1.65}
     <div class="who" id="tools" hidden>
       <a href="index.html">예매 페이지</a>
       <button class="txt" id="logoutBtn" type="button">로그아웃</button>
+        <button class="txt" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
     </div>
     <div class="theme">
         <button class="txt" id="themeBtn" type="button" aria-label="화면 모드" title="화면 모드" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
@@ -1025,6 +1041,32 @@ document.addEventListener("click", (e) => {
   setTimeout(() => d.remove(), 950);
 });
 }
+
+// 상단 높이에 맞춰 메뉴 줄 위치 지정
+new ResizeObserver(([e]) => document.documentElement.style.setProperty("--topH", e.target.offsetHeight + "px")).observe(document.querySelector(".top"));
+// 터치 화면: 버튼 효과가 끝난 뒤 실행
+addEventListener("click", (e) => {
+  const b = e.target.closest?.('button:not(.txt):not(.tab):not(.grip)');
+  if (!b || b.disabled || !e.isTrusted || !e.detail || !matchMedia("(hover:none)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (b.classList.contains("fx")) return;
+  b.classList.add("fx");
+  setTimeout(() => {
+    if (b.isConnected && !b.closest(".sheetWrap:not(.open)")) b.click();
+    setTimeout(() => b.classList.remove("fx"), 150);
+  }, 370);
+}, true);
+
+// 새로고침 버튼 (연속 요청 방지)
+document.querySelector("#refreshBtn").onclick = async (e) => {
+  const b = e.currentTarget;
+  b.disabled = true; b.classList.add("spin");
+  const wait = new Promise((r) => setTimeout(r, 1500));
+  try { const t = document.querySelector('#tabs .tab[aria-selected="true"]')?.dataset.tab;
+    if (t === "status") Mon.open(); else if (t === "students") await loadStudents(); else await load(); } catch (err) { say(err.message); }
+  await wait;
+  b.disabled = false; b.classList.remove("spin");
+};
 </script>
 </body>
 </html>
