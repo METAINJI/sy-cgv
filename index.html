@@ -742,7 +742,7 @@ function openSheet(type, id, from) {
   sheetFrom = from; sheetType = type;
   const hint = type === "reserve" || type === "change" ? "내 예매에서 예매를 확정하면 됩니다." : "";
   $("#sheetQ").textContent = C[0];
-  $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}</div>`;
+  $("#sheetInfo").innerHTML = `<div class="th">${poster(s)}</div><div class="info"><h2>${esc(s.title)}</h2>${meta(s)}${hint ? desc(s) : ""}</div>`;
   $("#sheetMsg").textContent = ""; $("#sheetDone").classList.remove("on");
   const ok = $("#sheetOk");
   document.querySelectorAll(".sheetBtns .pill").forEach((b) => (b.disabled = false));
