@@ -576,6 +576,7 @@ let sinceTargetSpawn = 0, lastTargetSpawnAt = 0;
 let transitionTimer = 0, swDur = 0, spawnTimer = 0;
 let drops = [], recentDirs = [], dropSeq = 0;
 let missLog = new Map();
+let run = null; // 서버 검증용 기록
 let rafId = 0, lastFrame = 0, pausedAt = 0, lastSaveAt = 0;
 let arenaBox = { w: 360, h: 460, basePw: 84, basePh: 126 };
 
@@ -715,6 +716,8 @@ function saveGameState(force = false) {
     recentDirs: recentDirs.slice(-2),
     dropSeq,
     missLog: [...missLog.entries()],
+    runId: run?.id ?? null,
+    events: run?.events ?? [],
     hintOn: $("#hintToggle").checked,
     arenaW: arenaBox.w,
     arenaH: arenaBox.h,
@@ -1079,6 +1082,7 @@ function startGame() {
   computeArena();
   pickNextTarget();
   renderHud();
+  startRun();
   saveGameState(true);
   lastFrame = performance.now();
   rafId = requestAnimationFrame(loop);
@@ -1131,6 +1135,7 @@ function restoreSavedGame(saved) {
     });
   }
   $("#hintToggle").checked = Boolean(saved.hintOn);
+  run = { id: saved.runId || null, events: Array.isArray(saved.events) ? saved.events : [], p: Promise.resolve(saved.runId || null) };
 
   // 일시정지 상태로 화면을 먼저 연 뒤 실제 arena 크기 계산
   syncModeUI();
@@ -1442,6 +1447,7 @@ function onDropTap(d, e) {
   const cy = clamp(d.y + d.ph / 2, 24, arenaBox.h - 24);
 
   if (d.movie.id === target.id) {
+    run.events.push([1, elapsed]);
     hits++;
     combo++;
     if (combo > maxCombo) maxCombo = combo;
@@ -1461,6 +1467,7 @@ function onDropTap(d, e) {
 
     if (targetHits >= switchAt()) triggerTargetSwitch();
   } else {
+    run.events.push([0, elapsed]);
     wrongs++;
     combo = 0;
     addMissLog(target);
@@ -1551,6 +1558,7 @@ function loop(now) {
       drops.splice(i, 1);
       if (d.movie.id === target.id && out) {
         const edge = exitEdgeOf({ ...d, x: rx, y: ry });
+        run.events.push([2, elapsed]);
         misses++;
         combo = 0;
         addMissLog(target);
@@ -1618,7 +1626,7 @@ function endGame() {
   } else {
     rvBox.hidden = true;
   }
-  if (!isDemo && token) submitting = submitScore({ mode, score, level });
+  if (!isDemo && token) submitting = queueRun(run, mode, elapsed);
   setView("over");
 }
 
@@ -1635,16 +1643,37 @@ function loadBest() {
     bestLv[m] = Number(safeGet(userKey("BestLv", m)) || 1);
   }
 }
-async function submitScore(rec) {
-  const key = userKey("Pending", rec.mode);
-  let old = null;
-  try { old = JSON.parse(safeGet(key)); } catch {}
-  if (old) rec = { mode: rec.mode, score: Math.max(rec.score, old.score), level: Math.max(rec.level, old.level) };
-  safeSet(key, JSON.stringify(rec)); // 전송에 실패하면 남겨 두었다가 다시 보냄
-  try {
-    await api("/api/game/score", { method: "POST", body: JSON.stringify(rec) });
-    safeDel(key);
-  } catch {}
+// 시작 등록
+function startRun() {
+  const r = (run = { id: null, events: [], p: null });
+  r.p = isDemo || !token ? Promise.resolve(null)
+    : api("/api/game/start", { method: "POST", body: JSON.stringify({ mode }) })
+      .then((d) => { r.id = d.runId; if (run === r) saveGameState(true); return r.id; })
+      .catch(() => null);
+}
+const readRuns = (m) => { try { return JSON.parse(safeGet(userKey("Runs", m))) || []; } catch { return []; } };
+const writeRuns = (m, list) => safeSet(userKey("Runs", m), JSON.stringify(list));
+const noteUnranked = () => ($("#resSub").textContent += " · 랭킹 미등록");
+
+async function queueRun(r, m, end) {
+  const runId = await r.p;
+  if (!runId) return noteUnranked();
+  writeRuns(m, [...readRuns(m), { runId, events: r.events, end }].slice(-5));
+  if ((await flushRuns(m)).includes(runId)) noteUnranked();
+}
+// 대기 중인 기록 전송 (거절된 runId 반환)
+async function flushRuns(m) {
+  const rejected = [];
+  for (const rec of readRuns(m)) {
+    try {
+      await api("/api/game/score", { method: "POST", body: JSON.stringify(rec) });
+    } catch (e) {
+      if (e.status !== 400 && e.status !== 409) break; // 나중에 재전송
+      if (e.status === 400) rejected.push(rec.runId);
+    }
+    writeRuns(m, readRuns(m).filter((x) => x.runId !== rec.runId));
+  }
+  return rejected;
 }
 async function loadRank() {
   const seq = ++rankSeq, m = mode, box = $("#rankBox");
@@ -1655,9 +1684,7 @@ async function loadRank() {
   $("#rankMsg").textContent = "랭킹을 불러오는 중입니다...";
   try {
     await submitting;
-    let pend = null;
-    if (!isDemo) { try { pend = JSON.parse(safeGet(userKey("Pending", m))); } catch {} }
-    if (pend) await submitScore(pend);
+    if (!isDemo) await flushRuns(m);
     const d = await api(`/api/game/rank?mode=${m}${rankAll ? "&all=1" : ""}`);
     if (seq !== rankSeq) return;
     const row = (r, cls) => `<li class="${cls}"><b>${r.rank}위</b><span>${esc(r.name)}${r.me ? " (나)" : ""}</span><strong>${Number(r.score).toLocaleString()}</strong><small>Lv.${r.level}</small></li>`;
@@ -1725,6 +1752,23 @@ $("#pvTog").onclick = () => {
   $("#pvGrid").hidden = !open;
   $("#pvTog").setAttribute("aria-expanded", String(open));
 };
+// 주변 터치 판정
+const TAP_PAD = 18; // 여유 범위(px)
+$("#arena").addEventListener("pointerdown", (e) => {
+  if (view !== "playing" || e.target.closest("button")) return;
+  let best = null, bestDist = TAP_PAD;
+  drops.forEach((d) => {
+    if (d.resolved) return;
+    const r = d.el.getBoundingClientRect();
+    const dist = Math.hypot(
+      Math.max(r.left - e.clientX, 0, e.clientX - r.right),
+      Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)
+    );
+    if (dist < bestDist || (dist === bestDist && (!best || d.z > best.z))) { best = d; bestDist = dist; }
+  });
+  if (best) onDropTap(best, e);
+});
+
 $("#startBtn").onclick = startGame;
 $("#retryBtn").onclick = startGame;
 $("#backReadyBtn").onclick = () => renderReady($("#noteBar").hidden ? "" : $("#noteBar").textContent);
