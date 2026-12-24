@@ -289,6 +289,17 @@ body.playing .foot{display:none}
   .stat.spd{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rank{max-width:620px;margin:40px auto 0}
+.rank h3{margin:0;font-size:1.05rem}
+.rank ol{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--ink)}
+.rank li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto 4em;gap:8px;padding:10px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.rank li b,.rank li strong{text-align:right}
+.rank li b{text-align:left}
+.rank li small{color:var(--mut);text-align:right}
+.rank li.me{background:var(--hl);box-shadow:inset 3px 0 var(--acc)}
+.rank li.sep{margin-top:8px;border-top:1px dashed var(--mut)}
+.rank p{margin:10px 0 0;color:var(--mut);font-size:.86rem}
+.rank .pill{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -492,6 +503,13 @@ body.playing .foot{display:none}
     </div>
   </section>
 
+  <section class="rank" id="rankBox" aria-live="polite" hidden>
+    <h3 id="rankTitle">랭킹</h3>
+    <ol id="rankList"></ol>
+    <p id="rankMsg"></p>
+    <button class="pill" id="rankMore" type="button" hidden>더보기</button>
+  </section>
+
   <footer class="foot">
     <p><strong>송양 CGV</strong> 포스터 맞추기 게임</p>
     <p>영화 예매나 변경은 <a href="index.html">예매 페이지</a>에서 할 수 있습니다.</p>
@@ -542,14 +560,8 @@ let movies = [];
 let isDemo = false;
 let mode = "hearts"; // "hearts"(무한 모드) | "time"
 let view = "loading"; // loading | error | login | ready | playing | paused | over
-let best = {
-  hearts: Number(safeGet("syGameBest_hearts") || 0),
-  time: Number(safeGet("syGameBest_time") || 0),
-};
-let bestLv = {
-  hearts: Number(safeGet("syGameBestLv_hearts") || 1),
-  time: Number(safeGet("syGameBestLv_time") || 1),
-};
+let best = { hearts: 0, time: 0 };
+let bestLv = { hearts: 1, time: 1 };
 
 // 게임 진행 상태
 const MAX_LIVES = 3;
@@ -630,6 +642,7 @@ function setView(v) {
   $("#who").hidden = !token;
   $("#logoutBtn").hidden = !token;
   if (token) $("#who").textContent = (safeGet("name") || "") + " 학생";
+  if (v === "ready" || v === "over") loadRank(); else $("#rankBox").hidden = true;
   if (v === "ready") $("#subMeta").textContent = isDemo ? "샘플 체험" : `${movies.length}편 준비됨`;
   else if (v === "login") $("#subMeta").textContent = "로그인 필요";
   else if (v === "error") $("#subMeta").textContent = "불러오기 실패";
@@ -872,6 +885,7 @@ function renderReady(note = "") {
 }
 
 function syncModeUI() {
+  loadBest();
   document.querySelectorAll(".modeBtn").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode));
   $("#stBest").textContent = best[mode].toLocaleString();
   $("#stBestLv").textContent = `Lv.${bestLv[mode]}`;
@@ -1572,11 +1586,11 @@ function endGame() {
   const isNew = score > best[mode];
   if (isNew) {
     best[mode] = score;
-    safeSet("syGameBest_" + mode, String(score));
+    safeSet(userKey("Best", mode), String(score));
   }
   if (level > bestLv[mode]) {
     bestLv[mode] = level;
-    safeSet("syGameBestLv_" + mode, String(level));
+    safeSet(userKey("BestLv", mode), String(level));
   }
   const attempts = hits + wrongs;
   const acc = attempts ? Math.round((hits / attempts) * 100) : 0;
@@ -1604,8 +1618,67 @@ function endGame() {
   } else {
     rvBox.hidden = true;
   }
+  if (!isDemo && token) submitting = submitScore({ mode, score, level });
   setView("over");
 }
+
+// 랭킹 · 개인 최고 기록 (기록은 학번별로 분리)
+let rankAll = false, rankSeq = 0, submitting = null;
+function userKey(kind, m) {
+  let id = "demo";
+  if (!isDemo && token) { try { id = JSON.parse(atob(token.split(".")[0])).sid; } catch {} }
+  return `syGame${kind}_${id}_${m}`;
+}
+function loadBest() {
+  for (const m of ["hearts", "time"]) {
+    best[m] = Number(safeGet(userKey("Best", m)) || 0);
+    bestLv[m] = Number(safeGet(userKey("BestLv", m)) || 1);
+  }
+}
+async function submitScore(rec) {
+  const key = userKey("Pending", rec.mode);
+  let old = null;
+  try { old = JSON.parse(safeGet(key)); } catch {}
+  if (old) rec = { mode: rec.mode, score: Math.max(rec.score, old.score), level: Math.max(rec.level, old.level) };
+  safeSet(key, JSON.stringify(rec)); // 전송에 실패하면 남겨 두었다가 다시 보냄
+  try {
+    await api("/api/game/score", { method: "POST", body: JSON.stringify(rec) });
+    safeDel(key);
+  } catch {}
+}
+async function loadRank() {
+  const seq = ++rankSeq, m = mode, box = $("#rankBox");
+  box.hidden = !token;
+  if (!token) return;
+  $("#rankTitle").textContent = (m === "hearts" ? "무한 모드" : "60초 타임어택") + " 랭킹";
+  $("#rankList").innerHTML = ""; $("#rankMore").hidden = true;
+  $("#rankMsg").textContent = "랭킹을 불러오는 중입니다...";
+  try {
+    await submitting;
+    let pend = null;
+    if (!isDemo) { try { pend = JSON.parse(safeGet(userKey("Pending", m))); } catch {} }
+    if (pend) await submitScore(pend);
+    const d = await api(`/api/game/rank?mode=${m}${rankAll ? "&all=1" : ""}`);
+    if (seq !== rankSeq) return;
+    const row = (r, cls) => `<li class="${cls}"><b>${r.rank}위</b><span>${esc(r.name)}${r.me ? " (나)" : ""}</span><strong>${Number(r.score).toLocaleString()}</strong><small>Lv.${r.level}</small></li>`;
+    let html = d.list.map((r) => row(r, r.me ? "me" : "")).join("");
+    if (d.me && !d.list.some((r) => r.me)) html += row(d.me, "me sep");
+    $("#rankList").innerHTML = html;
+    $("#rankMsg").textContent = d.total ? `참여 ${d.total}명` : "아직 기록이 없습니다. 첫 기록을 남겨 보세요.";
+    $("#rankMore").hidden = d.total <= 10;
+    $("#rankMore").textContent = rankAll ? "접기" : "더보기";
+    if (d.me && !isDemo) {
+      best[m] = Math.max(best[m], d.me.score); bestLv[m] = Math.max(bestLv[m], d.me.level);
+      safeSet(userKey("Best", m), String(best[m])); safeSet(userKey("BestLv", m), String(bestLv[m]));
+      $("#stBest").textContent = best[m].toLocaleString();
+      $("#stBestLv").textContent = `Lv.${bestLv[m]}`;
+      $("#resBest").textContent = best[m].toLocaleString();
+    }
+  } catch {
+    if (seq === rankSeq) $("#rankMsg").textContent = "랭킹을 불러오지 못했습니다. 새로고침 해 주세요.";
+  }
+}
+$("#rankMore").onclick = () => { rankAll = !rankAll; loadRank(); };
 
 // 이벤트 연결
 $("#loginForm").onsubmit = async (e) => {
@@ -1645,7 +1718,7 @@ $("#errDemo").onclick = startDemo;
 $("#loginDemo").onclick = startDemo;
 $("#demoLoginBtn").onclick = () => { $("#loginMsg").textContent = ""; setView("login"); };
 document.querySelectorAll(".modeBtn").forEach((b) => {
-  b.onclick = () => { mode = b.dataset.mode; syncModeUI(); };
+  b.onclick = () => { mode = b.dataset.mode; rankAll = false; syncModeUI(); loadRank(); };
 });
 $("#pvTog").onclick = () => {
   const open = $("#pvGrid").hidden;
