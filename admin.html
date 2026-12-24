@@ -390,6 +390,7 @@ html{scroll-padding-top:calc(var(--topH,68px) + 60px)}
     <button class="block" id="stMore" type="button" hidden></button>
     <div class="danger">
       <h2>위험 설정</h2>
+      <button class="block bad" type="button" data-danger="randomAssign">미예매자 랜덤 예매</button>
       <button class="block bad" type="button" data-danger="unconfirmAll">모든 확정 취소</button>
       <button class="block bad" type="button" data-danger="delStudents">모든 학생 삭제</button>
     </div>
@@ -871,6 +872,13 @@ const DANGER = {
     try { await api("/api/admin/reservations/confirm-all", { method: "POST" }); }
     catch (e) { throw e.status === 404 ? new Error("worker.js에 모두 확정 기능이 없습니다.") : e; }
     return "모두 확정했습니다.";
+  }],
+  randomAssign: ["미예매자 랜덤 예매", "예매하지 않은 모든 학생을 남은 자리에 무작위로 예매합니다. 일괄 취소 기능은 없습니다.", async () => {
+    let d;
+    try { d = await api("/api/admin/reservations/random-assign", { method: "POST" }); }
+    catch (e) { throw e.status === 404 ? new Error("worker.js에 랜덤 예매 기능이 없습니다.") : e; }
+    if (!d.assigned && !d.left) return "미예매 학생이 없습니다.";
+    return `${d.assigned}명을 랜덤 예매했습니다.` + (d.left ? ` 자리가 부족해 ${d.left}명은 남았습니다.` : "");
   }],
   unconfirmAll: ["모든 확정 취소", "모든 학생의 확정을 취소합니다.", async (btn) => {
     const list = (await api("/api/admin/students")).students.filter((x) => x.confirmed).map((x) => x.student_id);
