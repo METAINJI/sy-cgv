@@ -384,7 +384,7 @@ body.playing .foot{display:none}
 
     <div class="modeTabs" role="tablist" aria-label="게임 모드">
       <button class="modeBtn" type="button" role="tab" data-mode="hearts" aria-selected="true">
-        <strong>하트 모드 (목숨 3개)</strong>
+        <strong>무한 모드 (목숨 3개)</strong>
         <span>정답 3회(고레벨 2회)마다 목표 변경</span>
       </button>
       <button class="modeBtn" type="button" role="tab" data-mode="time" aria-selected="false">
@@ -408,7 +408,6 @@ body.playing .foot{display:none}
         <input type="checkbox" id="hintToggle" style="width:16px;height:16px;accent-color:var(--acc)">
         상영 반·시간 힌트 표시
       </label>
-      <button class="txt" id="readySoundBtn" type="button"></button>
     </div>
 
     <div class="previewWrap">
@@ -432,7 +431,6 @@ body.playing .foot{display:none}
         <span class="comboBdg" id="hudCombo" hidden>x2</span>
       </div>
       <div class="hudCtrl">
-        <button class="iconBtn" id="soundBtn" type="button" aria-label="소리 켜기/끄기" title="소리"></button>
         <button class="iconBtn" id="pauseBtn" type="button" aria-label="일시정지" title="일시정지 (Esc/Space)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
         </button>
@@ -461,6 +459,7 @@ body.playing .foot{display:none}
       <div class="pauseOv" id="pauseOv" hidden>
         <div class="pauseCard">
           <h2>일시정지</h2>
+          <p class="mut" id="pauseNote" hidden style="margin:-10px 0 14px;font-size:.82rem">이전 게임에서 이어서 진행합니다</p>
           <div class="btns">
             <button class="pill solid" id="resumeBtn" type="button">계속하기</button>
             <button class="pill" id="restartPauseBtn" type="button">처음부터 다시</button>
@@ -476,7 +475,7 @@ body.playing .foot{display:none}
     <article class="ticket">
       <div class="tkMain">
         <div class="tkBadges">
-          <span class="tkBadge" id="resModeBadge">하트 모드</span>
+          <span class="tkBadge" id="resModeBadge">무한 모드</span>
           <span class="tkBadge new" id="resNewBadge" hidden>NEW BEST</span>
         </div>
         <p class="tkScore" id="resScore">0</p>
@@ -520,6 +519,10 @@ const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const safeDel = (k) => { try { localStorage.removeItem(k); } catch {} };
 const safeUrl = (u) => /^(https?:\/\/|data:image\/svg\+xml)/i.test(String(u || "").trim()) ? String(u).trim() : "";
 
+const SAVE_KEY = "syGameSave_v1";
+const SAVE_VER = 1;
+const SAVE_INTERVAL_MS = 250;
+
 const deviceId = (() => {
   let d = safeGet("deviceId");
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(d || "")) {
@@ -531,8 +534,6 @@ const deviceId = (() => {
 
 const FILM_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>`;
 const HEART_SVG = (on) => `<svg class="${on ? "" : "off"}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.5-9C.8 8.7 2.8 5 6.8 5c2.2 0 3.7 1.2 5.2 2.9C13.5 6.2 15 5 17.2 5c4 0 6 3.7 4.3 7-2.3 4.4-9.5 9-9.5 9z"/></svg>`;
-const SOUND_ON_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9.5 9.5 0 0 1 0 13"/></svg>`;
-const SOUND_OFF_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>`;
 
 // 로그인/오프라인 체험용 샘플 포스터 (외부 URL 없음)
 const svgPoster = (bg, art) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
@@ -551,10 +552,8 @@ const DEMO_MOVIES = [
 let token = safeGet("token") || "";
 let movies = [];
 let isDemo = false;
-let mode = "hearts"; // "hearts" | "time"
-let soundOn = safeGet("gameSound") !== "0";
+let mode = "hearts"; // "hearts"(무한 모드) | "time"
 let view = "loading"; // loading | error | login | ready | playing | paused | over
-let audioCtx = null;
 let best = {
   hearts: Number(safeGet("syGameBest_hearts") || 0),
   time: Number(safeGet("syGameBest_time") || 0),
@@ -574,10 +573,10 @@ let score = 0, lives = MAX_LIVES, timeLeft = TIME_LIMIT, elapsed = 0;
 let combo = 0, maxCombo = 0, hits = 0, wrongs = 0, misses = 0, level = 1;
 let target = null, targetHits = 0;
 let sinceTargetSpawn = 0, lastTargetSpawnAt = 0;
-let transitionTimer = 0, spawnTimer = 0;
+let transitionTimer = 0, swDur = 0, spawnTimer = 0;
 let drops = [], recentDirs = [], dropSeq = 0;
 let missLog = new Map();
-let rafId = 0, lastFrame = 0;
+let rafId = 0, lastFrame = 0, pausedAt = 0, lastSaveAt = 0;
 let arenaBox = { w: 360, h: 460, basePw: 84, basePh: 126 };
 
 const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -650,51 +649,94 @@ function setView(v) {
   else if (v === "loading") $("#subMeta").textContent = "불러오는 중";
 }
 
-// 사운드 (Web Audio API)
-function ensureAudio() {
-  if (!soundOn) return null;
+// 진행 상태 저장 / 복구 (localStorage)
+function readSavedGame() {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    return audioCtx;
-  } catch { return null; }
+    const raw = safeGet(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || data.v !== SAVE_VER) { safeDel(SAVE_KEY); return null; }
+    if (data.mode !== "hearts" && data.mode !== "time") { safeDel(SAVE_KEY); return null; }
+    if (!data.targetId || !Number.isFinite(data.score) || !Number.isFinite(data.elapsed)) {
+      safeDel(SAVE_KEY);
+      return null;
+    }
+    if (data.mode === "hearts" && (!Number.isFinite(data.lives) || data.lives <= 0)) {
+      safeDel(SAVE_KEY);
+      return null;
+    }
+    if (data.mode === "time" && (!Number.isFinite(data.timeLeft) || data.timeLeft <= 0)) {
+      safeDel(SAVE_KEY);
+      return null;
+    }
+    return data;
+  } catch {
+    safeDel(SAVE_KEY);
+    return null;
+  }
 }
-function tone(freq, endFreq, dur, type = "sine", vol = 0.08, delay = 0) {
-  const ctx = ensureAudio(); if (!ctx) return;
-  try {
-    const t = ctx.currentTime + delay;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (endFreq !== freq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(t); o.stop(t + dur + 0.02);
-  } catch {}
+
+function clearSavedGame() {
+  safeDel(SAVE_KEY);
+  lastSaveAt = 0;
 }
-const sfx = {
-  hit(c) {
-    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
-    const f = scale[Math.min(c - 1, scale.length - 1)];
-    tone(f, f * 1.15, 0.1, "triangle", 0.09);
-  },
-  wrong() { tone(190, 115, 0.16, "sawtooth", 0.06); },
-  miss() { tone(250, 155, 0.18, "triangle", 0.07); },
-  lvUp() { tone(587.33, 587.33, 0.07, "square", 0.035, 0); tone(880, 1046.5, 0.13, "triangle", 0.07, 0.06); },
-  sw() { tone(659.25, 659.25, 0.08, "sine", 0.06, 0); tone(880, 880, 0.12, "sine", 0.07, 0.07); },
-  over() { tone(440, 440, 0.12, "triangle", 0.07, 0); tone(349.23, 349.23, 0.14, "triangle", 0.07, 0.11); tone(261.63, 200, 0.28, "triangle", 0.08, 0.23); },
-};
-function syncSoundUI() {
-  $("#soundBtn").innerHTML = soundOn ? SOUND_ON_SVG : SOUND_OFF_SVG;
-  $("#soundBtn").setAttribute("aria-label", soundOn ? "소리 끄기" : "소리 켜기");
-  $("#readySoundBtn").textContent = soundOn ? "효과음: 켜짐" : "효과음: 꺼짐";
-}
-function toggleSound() {
-  soundOn = !soundOn;
-  safeSet("gameSound", soundOn ? "1" : "0");
-  syncSoundUI();
-  if (soundOn) tone(659.25, 783.99, 0.08, "sine", 0.05);
+
+function saveGameState(force = false) {
+  if (view !== "playing" && view !== "paused") return;
+  if (!target) return;
+  const now = performance.now();
+  if (!force && now - lastSaveAt < SAVE_INTERVAL_MS) return;
+  lastSaveAt = now;
+  const refNow = view === "paused" ? (pausedAt || now) : now;
+  const payload = {
+    v: SAVE_VER,
+    savedAt: Date.now(),
+    owner: isDemo ? "demo" : (safeGet("name") || ""),
+    isDemo,
+    mode,
+    score,
+    lives,
+    timeLeft,
+    elapsed,
+    combo,
+    maxCombo,
+    hits,
+    wrongs,
+    misses,
+    level,
+    targetId: target.id,
+    targetHits,
+    sinceTargetSpawn,
+    targetSpawnGapMs: Math.max(0, refNow - lastTargetSpawnAt),
+    transitionTimer,
+    swDur,
+    spawnTimer,
+    recentDirs: recentDirs.slice(-2),
+    dropSeq,
+    missLog: [...missLog.entries()],
+    hintOn: $("#hintToggle").checked,
+    arenaW: arenaBox.w,
+    arenaH: arenaBox.h,
+    drops: drops.filter((d) => !d.resolved).map((d) => ({
+      id: d.id,
+      movieId: d.movie.id,
+      dir: d.dir,
+      pw: d.pw,
+      ph: d.ph,
+      z: d.z,
+      x: d.x,
+      y: d.y,
+      vx: d.vx,
+      vy: d.vy,
+      swayAmp: d.swayAmp,
+      swayFreq: d.swayFreq,
+      swayPhase: d.swayPhase,
+      tilt: d.tilt,
+      age: d.age,
+      entered: d.entered,
+    })),
+  };
+  safeSet(SAVE_KEY, JSON.stringify(payload));
 }
 
 // 서버 통신 (index.html과 동일)
@@ -756,8 +798,24 @@ async function prepareMovies(rawList) {
     setView("error");
     return false;
   }
+  const realMovies = movies;
   isDemo = false;
   renderReady(note);
+
+  const saved = readSavedGame();
+  if (saved) {
+    if (saved.isDemo) {
+      isDemo = true;
+      movies = DEMO_MOVIES.map((m) => ({ ...m }));
+      renderReady("");
+    }
+    if (restoreSavedGame(saved)) return true;
+    if (saved.isDemo) {
+      isDemo = false;
+      movies = realMovies;
+      renderReady(note);
+    }
+  }
   return true;
 }
 
@@ -782,8 +840,17 @@ async function init() {
     $("#loadText").textContent = "포스터 이미지를 준비하는 중입니다...";
     await prepareMovies(d.screenings);
   } catch (e) {
+    if (e.status === 401) clearAuth();
+    const savedDemo = readSavedGame();
+    if (savedDemo && savedDemo.isDemo) {
+      isDemo = true;
+      movies = DEMO_MOVIES.map((m) => ({ ...m }));
+      renderReady("");
+      if (restoreSavedGame(savedDemo)) return;
+      isDemo = false;
+      movies = [];
+    }
     if (e.status === 401) {
-      clearAuth();
       $("#loginMsg").textContent = hadToken ? "로그인이 만료되었습니다. 다시 로그인해 주시기 바랍니다." : "";
       setView("login");
     } else {
@@ -813,7 +880,6 @@ function renderReady(note = "") {
   ).join("");
   $("#pvTog").setAttribute("aria-expanded", "false");
   $("#pvGrid").hidden = true;
-  syncSoundUI();
   setView("ready");
 }
 
@@ -838,15 +904,18 @@ const LEVEL_STEP = 4.5;
 function calcDifficultyProgress() {
   return hits * 1.15 + elapsed * 0.28;
 }
-function checkLevelUp() {
+function renderDiffBar() {
   const p = calcDifficultyProgress();
-  const nextLv = 1 + Math.floor(p / LEVEL_STEP);
   const pct = ((p % LEVEL_STEP) / LEVEL_STEP) * 100;
   $("#diffFill").style.width = `${pct.toFixed(1)}%`;
+  return p;
+}
+function checkLevelUp() {
+  const p = renderDiffBar();
+  const nextLv = 1 + Math.floor(p / LEVEL_STEP);
 
   if (nextLv > level) {
     level = nextLv;
-    sfx.lvUp();
     let label = `Lv.${level} · 속도 UP!`;
     let hot = level >= 7;
     if (level === 3) label = "Lv.3 · 대각선 이동 등장!";
@@ -857,6 +926,7 @@ function checkLevelUp() {
     showLvToast(label, hot);
     renderTargetBar(false);
     renderHud();
+    saveGameState(true);
   }
 }
 
@@ -905,6 +975,33 @@ function renderHud() {
   const cEl = $("#hudCombo");
   cEl.hidden = combo < 2;
   cEl.textContent = `${combo} 콤보`;
+}
+
+// 포스터 DOM 생성 및 좌표 반영
+function createDropEl(d) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "drop";
+  el.setAttribute("aria-label", "이동하는 영화 포스터");
+  el.style.width = d.pw + "px";
+  el.style.height = d.ph + "px";
+  el.style.zIndex = String(d.z);
+  el.innerHTML = posterVisual(d.movie);
+  el.addEventListener("pointerdown", (e) => onDropTap(d, e));
+  return el;
+}
+
+function applyDropTransform(d) {
+  let ox = 0, oy = 0;
+  if (d.swayAmp > 0) {
+    const s = Math.sin(d.age * d.swayFreq + d.swayPhase) * d.swayAmp;
+    if (d.dir === "top" || d.dir === "bottom") ox = s;
+    else oy = s;
+  }
+  const rx = d.x + ox;
+  const ry = d.y + oy;
+  d.el.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0) rotate(${d.tilt.toFixed(1)}deg)`;
+  return { rx, ry };
 }
 
 // 이펙트
@@ -959,23 +1056,150 @@ function stopLoop() {
 
 function startGame() {
   if (movies.length < 2) return;
-  ensureAudio();
   stopLoop();
   clearDrops();
   score = 0; lives = MAX_LIVES; timeLeft = TIME_LIMIT; elapsed = 0;
   combo = 0; maxCombo = 0; hits = 0; wrongs = 0; misses = 0; level = 1;
   recentDirs = []; missLog = new Map();
-  transitionTimer = 0; spawnTimer = 0.18;
+  transitionTimer = 0; swDur = 0; spawnTimer = 0.18; pausedAt = 0;
   $("#diffFill").style.width = "0%";
   $("#swBanner").hidden = true;
+  $("#swBar").style.animationDelay = "";
+  $("#swBar").style.animationPlayState = "";
+  $("#pauseNote").hidden = true;
   $("#pauseOv").hidden = true;
   setView("playing");
   computeArena();
   pickNextTarget();
   renderHud();
+  saveGameState(true);
   lastFrame = performance.now();
   rafId = requestAnimationFrame(loop);
   scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" });
+}
+
+function restoreSavedGame(saved) {
+  if (!saved || movies.length < 2) return false;
+  if (!saved.isDemo && saved.owner && safeGet("name") && saved.owner !== safeGet("name")) {
+    clearSavedGame();
+    return false;
+  }
+  const nextTarget = movies.find((m) => m.id === String(saved.targetId));
+  if (!nextTarget) {
+    clearSavedGame();
+    return false;
+  }
+
+  stopLoop();
+  clearDrops();
+
+  mode = saved.mode === "time" ? "time" : "hearts";
+  score = Math.max(0, Number(saved.score) || 0);
+  lives = mode === "hearts" ? clamp(Math.floor(Number(saved.lives) || 0), 1, MAX_LIVES) : MAX_LIVES;
+  timeLeft = mode === "time" ? clamp(Number(saved.timeLeft) || 0, 0.1, TIME_LIMIT) : TIME_LIMIT;
+  elapsed = Math.max(0, Number(saved.elapsed) || 0);
+  combo = Math.max(0, Math.floor(Number(saved.combo) || 0));
+  maxCombo = Math.max(combo, Math.floor(Number(saved.maxCombo) || 0));
+  hits = Math.max(0, Math.floor(Number(saved.hits) || 0));
+  wrongs = Math.max(0, Math.floor(Number(saved.wrongs) || 0));
+  misses = Math.max(0, Math.floor(Number(saved.misses) || 0));
+  level = Math.max(1, Math.floor(Number(saved.level) || 1));
+  target = nextTarget;
+  targetHits = Math.max(0, Math.floor(Number(saved.targetHits) || 0));
+  sinceTargetSpawn = Math.max(0, Math.floor(Number(saved.sinceTargetSpawn) || 0));
+  transitionTimer = Math.max(0, Number(saved.transitionTimer) || 0);
+  swDur = Math.max(0.1, Number(saved.swDur) || getDiff(level).switchDur);
+  spawnTimer = clamp(Number(saved.spawnTimer) || 0.18, 0.02, 2);
+  recentDirs = Array.isArray(saved.recentDirs)
+    ? saved.recentDirs.filter((d) => DIRS.includes(d)).slice(-2)
+    : [];
+  dropSeq = Math.max(0, Math.floor(Number(saved.dropSeq) || 0));
+  missLog = new Map();
+  if (Array.isArray(saved.missLog)) {
+    saved.missLog.forEach(([id, cnt]) => {
+      const n = Math.floor(Number(cnt) || 0);
+      if (n > 0 && movies.some((m) => m.id === String(id))) {
+        missLog.set(String(id), n);
+      }
+    });
+  }
+  $("#hintToggle").checked = Boolean(saved.hintOn);
+
+  // 일시정지 상태로 화면을 먼저 연 뒤 실제 arena 크기 계산
+  syncModeUI();
+  $("#pauseNote").hidden = false;
+  $("#pauseOv").hidden = false;
+  setView("paused");
+  void $("#arena").offsetHeight;
+  computeArena();
+
+  const oldW = Number(saved.arenaW) > 0 ? Number(saved.arenaW) : arenaBox.w;
+  const oldH = Number(saved.arenaH) > 0 ? Number(saved.arenaH) : arenaBox.h;
+  const sx = arenaBox.w / oldW;
+  const sy = arenaBox.h / oldH;
+  const df = getDiff(level);
+  const fallbackPw = Math.round(arenaBox.basePw * df.sizeScale);
+  const fallbackPh = Math.round(arenaBox.basePh * df.sizeScale);
+
+  const movieMap = new Map(movies.map((m) => [m.id, m]));
+  const savedDrops = Array.isArray(saved.drops) ? saved.drops : [];
+  savedDrops.forEach((raw) => {
+    const movie = movieMap.get(String(raw.movieId));
+    if (!movie || !DIRS.includes(raw.dir)) return;
+    const pw = Math.max(36, Math.round(Number(raw.pw) || fallbackPw));
+    const ph = Math.max(54, Math.round(Number(raw.ph) || fallbackPh));
+    const d = {
+      id: Number(raw.id) || (++dropSeq),
+      el: null,
+      movie,
+      dir: raw.dir,
+      pw,
+      ph,
+      z: Number(raw.z) || 10,
+      x: (Number(raw.x) || 0) * sx,
+      y: (Number(raw.y) || 0) * sy,
+      vx: Number(raw.vx) || 0,
+      vy: Number(raw.vy) || 0,
+      swayAmp: Math.max(0, Number(raw.swayAmp) || 0),
+      swayFreq: Math.max(0, Number(raw.swayFreq) || 0),
+      swayPhase: Number(raw.swayPhase) || 0,
+      tilt: Number(raw.tilt) || 0,
+      age: Math.max(0, Number(raw.age) || 0),
+      entered: Boolean(raw.entered),
+      resolved: false,
+    };
+    if (d.id > dropSeq) dropSeq = d.id;
+    d.el = createDropEl(d);
+    applyDropTransform(d);
+    $("#arena").append(d.el);
+    drops.push(d);
+  });
+
+  if (transitionTimer > 0) {
+    const bar = $("#swBar");
+    $("#swTitle").textContent = target.title;
+    bar.style.setProperty("--swDur", `${swDur.toFixed(2)}s`);
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
+    bar.style.animationDelay = `-${Math.max(0, swDur - transitionTimer).toFixed(2)}s`;
+    bar.style.animationPlayState = "paused";
+    $("#swBanner").hidden = false;
+  } else {
+    $("#swBanner").hidden = true;
+    $("#swBar").style.animationDelay = "";
+    $("#swBar").style.animationPlayState = "";
+  }
+
+  pausedAt = performance.now();
+  const gapMs = Math.max(0, Number(saved.targetSpawnGapMs) || 0);
+  lastTargetSpawnAt = pausedAt - gapMs;
+
+  renderDiffBar();
+  renderTargetBar(false);
+  renderHud();
+  scrollTo({ top: 0, behavior: "auto" });
+  return true;
 }
 
 function togglePause(forcePause) {
@@ -983,12 +1207,23 @@ function togglePause(forcePause) {
   const toPause = typeof forcePause === "boolean" ? forcePause : view === "playing";
   if (toPause) {
     view = "paused";
+    pausedAt = performance.now();
     stopLoop();
+    $("#swBar").style.animationPlayState = "paused";
+    $("#pauseNote").hidden = true;
     $("#pauseOv").hidden = false;
+    saveGameState(true);
   } else {
+    if (pausedAt) {
+      lastTargetSpawnAt += performance.now() - pausedAt;
+      pausedAt = 0;
+    }
     view = "playing";
+    $("#pauseNote").hidden = true;
     $("#pauseOv").hidden = true;
+    $("#swBar").style.animationPlayState = "running";
     lastFrame = performance.now();
+    saveGameState(true);
     rafId = requestAnimationFrame(loop);
   }
 }
@@ -1004,15 +1239,18 @@ function triggerTargetSwitch() {
   });
   drops = [];
   pickNextTarget();
-  sfx.sw();
+  swDur = df.switchDur;
   transitionTimer = df.switchDur;
   $("#swTitle").textContent = target.title;
   const bar = $("#swBar");
-  bar.style.setProperty("--swDur", `${df.switchDur.toFixed(2)}s`);
+  bar.style.setProperty("--swDur", `${swDur.toFixed(2)}s`);
+  bar.style.animationDelay = "";
+  bar.style.animationPlayState = "running";
   bar.style.animation = "none";
   void bar.offsetWidth;
   bar.style.animation = "";
   $("#swBanner").hidden = false;
+  saveGameState(true);
 }
 
 // 4방향 선택 (최근 2개와 다른 방향을 선호하되 겹침/버스트 시에는 자유롭게 섞임)
@@ -1140,24 +1378,15 @@ function spawnSingle(now, opts = {}) {
   }
   const tilt = calm() ? 0 : clamp((dir === "left" ? 1 : dir === "right" ? -1 : vx > 0 ? 1 : -1) * (2.2 + (speedFactor - 1) * 3), -6, 6);
 
-  const el = document.createElement("button");
-  el.type = "button";
-  el.className = "drop";
-  el.setAttribute("aria-label", "이동하는 영화 포스터");
-  el.style.width = pw + "px";
-  el.style.height = ph + "px";
-  el.style.zIndex = String(z);
-  el.innerHTML = posterVisual(movie);
-
   const d = {
-    id: dropSeq, el, movie, dir, pw, ph, z,
+    id: dropSeq, el: null, movie, dir, pw, ph, z,
     x, y, vx, vy,
     swayAmp, swayFreq, swayPhase, tilt,
     age: 0, entered: false, resolved: false,
   };
-  el.style.transform = `translate3d(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px, 0) rotate(${d.tilt.toFixed(1)}deg)`;
-  el.addEventListener("pointerdown", (e) => onDropTap(d, e));
-  $("#arena").append(el);
+  d.el = createDropEl(d);
+  applyDropTransform(d);
+  $("#arena").append(d.el);
   drops.push(d);
 
   showEdgeCue(dir, (dir === "top" || dir === "bottom") ? x + pw / 2 : y + ph / 2);
@@ -1219,10 +1448,10 @@ function onDropTap(d, e) {
     d.el.style.opacity = "0";
     setTimeout(() => d.el.remove(), 200);
     showFx(cx, cy, combo >= 2 ? `+${gain} (${combo}콤보)` : `+${gain}`, combo >= 3 ? "acc" : "ok");
-    sfx.hit(combo);
     checkLevelUp();
     renderTargetBar(false);
     renderHud();
+    saveGameState(true);
 
     if (targetHits >= switchAt()) triggerTargetSwitch();
   } else {
@@ -1234,18 +1463,19 @@ function onDropTap(d, e) {
     d.el.style.opacity = "0";
     setTimeout(() => d.el.remove(), 260);
     flashArena("shake");
-    sfx.wrong();
 
     if (mode === "hearts") {
       lives--;
       showFx(cx, cy, "오답! -1", "bad");
       renderHud();
+      saveGameState(true);
       if (lives <= 0) return endGame();
     } else {
       const pen = Math.min(score, 50);
       score -= pen;
       showFx(cx, cy, pen > 0 ? `오답! -${pen}` : "오답!", "bad");
       renderHud();
+      saveGameState(true);
     }
   }
 }
@@ -1267,9 +1497,15 @@ function loop(now) {
     transitionTimer -= dt;
     if (transitionTimer <= 0) {
       transitionTimer = 0;
+      swDur = 0;
       $("#swBanner").hidden = true;
+      $("#swBar").style.animationDelay = "";
+      $("#swBar").style.animationPlayState = "";
       lastTargetSpawnAt = now;
       spawnTimer = 0.08;
+      saveGameState(true);
+    } else {
+      saveGameState(false);
     }
     rafId = requestAnimationFrame(loop);
     return;
@@ -1296,15 +1532,7 @@ function loop(now) {
     d.x += d.vx * dt;
     d.y += d.vy * dt;
 
-    let ox = 0, oy = 0;
-    if (d.swayAmp > 0) {
-      const s = Math.sin(d.age * d.swayFreq + d.swayPhase) * d.swayAmp;
-      if (d.dir === "top" || d.dir === "bottom") ox = s;
-      else oy = s;
-    }
-    const rx = d.x + ox;
-    const ry = d.y + oy;
-    d.el.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0) rotate(${d.tilt.toFixed(1)}deg)`;
+    const { rx, ry } = applyDropTransform(d);
 
     const inside = rx + d.pw > 0 && rx < arenaBox.w && ry + d.ph > 0 && ry < arenaBox.h;
     if (inside) d.entered = true;
@@ -1321,7 +1549,6 @@ function loop(now) {
         combo = 0;
         addMissLog(target);
         flashArena("miss-" + edge);
-        sfx.miss();
 
         const fx = edge === "left" ? 48 : edge === "right" ? arenaBox.w - 48 : rx + d.pw / 2;
         const fy = edge === "top" ? 28 : edge === "bottom" ? arenaBox.h - 28 : ry + d.ph / 2;
@@ -1329,24 +1556,27 @@ function loop(now) {
           lives--;
           showFx(fx, fy, "놓침! -1", "bad");
           renderHud();
+          saveGameState(true);
           if (lives <= 0) return endGame();
         } else {
           const pen = Math.min(score, 30);
           score -= pen;
           showFx(fx, fy, pen > 0 ? `놓침! -${pen}` : "놓침!", "bad");
           renderHud();
+          saveGameState(true);
         }
       }
     }
   }
 
+  saveGameState(false);
   rafId = requestAnimationFrame(loop);
 }
 
 function endGame() {
   stopLoop();
   clearDrops();
-  sfx.over();
+  clearSavedGame();
   const isNew = score > best[mode];
   if (isNew) {
     best[mode] = score;
@@ -1359,7 +1589,7 @@ function endGame() {
   const attempts = hits + wrongs;
   const acc = attempts ? Math.round((hits / attempts) * 100) : 0;
 
-  $("#resModeBadge").textContent = mode === "hearts" ? "하트 모드" : "60초 타임어택";
+  $("#resModeBadge").textContent = mode === "hearts" ? "무한 모드" : "60초 타임어택";
   $("#resNewBadge").hidden = !isNew || score === 0;
   $("#resScore").textContent = score.toLocaleString();
   $("#resSub").textContent = `도달 레벨 Lv.${level} · 생존 ${Math.floor(elapsed)}초 · 최고 속도 ${getDiff().mult.toFixed(1)}x${isDemo ? " · 샘플 모드" : ""}`;
@@ -1414,7 +1644,7 @@ $("#loginForm").onsubmit = async (e) => {
 };
 
 $("#logoutBtn").onclick = () => {
-  stopLoop(); clearDrops(); clearAuth();
+  stopLoop(); clearDrops(); clearSavedGame(); clearAuth();
   $("#loginForm").reset(); $("#loginMsg").textContent = "";
   setView("login");
 };
@@ -1433,13 +1663,22 @@ $("#pvTog").onclick = () => {
 $("#startBtn").onclick = startGame;
 $("#retryBtn").onclick = startGame;
 $("#backReadyBtn").onclick = () => renderReady($("#noteBar").hidden ? "" : $("#noteBar").textContent);
-$("#soundBtn").onclick = toggleSound;
-$("#readySoundBtn").onclick = toggleSound;
 $("#pauseBtn").onclick = () => togglePause(true);
 $("#resumeBtn").onclick = () => togglePause(false);
 $("#restartPauseBtn").onclick = startGame;
-$("#quitBtn").onclick = () => { stopLoop(); clearDrops(); renderReady($("#noteBar").hidden ? "" : $("#noteBar").textContent); };
-$("#hintToggle").onchange = () => { if (view === "playing" || view === "paused") renderTargetBar(false); };
+$("#quitBtn").onclick = () => {
+  stopLoop(); clearDrops(); clearSavedGame();
+  $("#pauseNote").hidden = true;
+  $("#swBar").style.animationDelay = "";
+  $("#swBar").style.animationPlayState = "";
+  renderReady($("#noteBar").hidden ? "" : $("#noteBar").textContent);
+};
+$("#hintToggle").onchange = () => {
+  if (view === "playing" || view === "paused") {
+    renderTargetBar(false);
+    saveGameState(true);
+  }
+};
 
 $("#refreshBtn").onclick = async (e) => {
   const b = e.currentTarget;
@@ -1462,9 +1701,17 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 다른 앱/탭으로 전환하면 자동 일시정지
+// 다른 앱/탭으로 전환하면 자동 일시정지 및 즉시 저장
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && view === "playing") togglePause(true);
+});
+
+// 브라우저 종료·새로고침·뒤로가기 직전 즉시 저장
+addEventListener("pagehide", () => {
+  if (view === "playing" || view === "paused") saveGameState(true);
+});
+addEventListener("beforeunload", () => {
+  if (view === "playing" || view === "paused") saveGameState(true);
 });
 
 // 창 크기 변경 시 기준 영역 재계산
@@ -1521,7 +1768,6 @@ addEventListener("click", (e) => {
 // 상단 높이에 맞춰 메뉴 줄 위치 지정
 new ResizeObserver(([e]) => document.documentElement.style.setProperty("--topH", e.target.offsetHeight + "px")).observe(document.querySelector(".top"));
 
-syncSoundUI();
 init();
 </script>
 </body>
